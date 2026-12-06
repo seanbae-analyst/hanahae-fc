@@ -2,8 +2,15 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache">
+<meta name="theme-color" content="#070B1E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="하나해 FC">
+<link rel="apple-touch-icon" href="https://seanbae-analyst.github.io/hanahae-fc/icon-180.png">
+<link rel="manifest" href="https://seanbae-analyst.github.io/hanahae-fc/manifest.webmanifest">
 <title>하나해 FC 회비 장부</title>
 <meta name="description" id="ogDesc0" content="Club finance dashboard: auto-reconciled bank ledger, dues tracking and weekly cash-flow forecast.">
 <meta property="og:type" content="website">
@@ -35,6 +42,7 @@
   --bg:#090D1F; --surface:#111731; --ink:#ECE8DD; --muted:#9A9FB4; --line:#232B4A;
   --accent:#D8B676; --accent-soft:#2A2617; --out:#E58A63; --out-soft:#3A2419;
   --warn:#E2B54A; --warn-soft:#382D12; --bad:#F08A80; --bad-soft:#3D1D1A; color-scheme:dark; } }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .hero{border:1px solid rgba(216,182,118,.22)} }
 :root[data-theme="dark"]{
   --bg:#090D1F; --surface:#111731; --ink:#ECE8DD; --muted:#9A9FB4; --line:#232B4A;
   --accent:#D8B676; --accent-soft:#2A2617; --out:#E58A63; --out-soft:#3A2419;
@@ -43,7 +51,7 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.6;letter-spacing:-0.01em;
   word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
-p,.note,.sub,.banner,.memo{text-wrap:pretty}
+p,.note,.sub,.banner,.memo,.fcmsg,.small{text-wrap:pretty} .chip{white-space:nowrap}
 .wrap{max-width:1120px;margin:0 auto;padding:20px 20px 60px}
 .crest{background:var(--navy);color:var(--gold);border-radius:12px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
 .crest .id{display:flex;align-items:center;gap:14px}
@@ -68,7 +76,7 @@ h2{font-family:var(--display);font-size:16px;font-weight:700;letter-spacing:-0.0
 @media (max-width:560px){.kpis6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(17,24,51,.04),0 4px 14px rgba(17,24,51,.04)}
-.kpi .label{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:0}
+.kpi .label{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:0;text-wrap:balance}
 .kpi .value{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:-0.02em;margin-top:4px;font-variant-numeric:tabular-nums}
 .kpi .sub{font-size:12px;color:var(--muted);margin-top:2px}
 .two{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
@@ -106,11 +114,25 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .banner.bad{background:var(--bad-soft);color:var(--ink)}
 .dues td,.dues th{text-align:center;padding:6px 4px}
 .dues td:first-child,.dues th:first-child{text-align:left;padding-left:8px;position:sticky;left:0;background:var(--surface)}
-.cell{display:inline-block;min-width:46px;padding:2px 4px;border-radius:6px;font-size:12px;font-weight:600}
+.cell{display:inline-flex;align-items:center;justify-content:center;width:30px;height:26px;padding:0;border:0;border-radius:8px;font:inherit;font-size:11px;font-weight:700;line-height:1;vertical-align:middle}
+button.cell{cursor:pointer}
 .cell.paid{background:var(--accent-soft);color:var(--accent)}
-.cell.part{background:var(--warn-soft);color:var(--warn)}
+.cell.part{background:var(--warn-soft);color:var(--warn);width:auto;min-width:30px;padding:0 5px}
+.cell.wait{background:transparent;color:var(--muted);border:1px dashed var(--line);font-size:16px}
 .cell.miss{background:var(--bad-soft);color:var(--bad)}
-.cell.na{color:var(--muted)}
+.cell.na{color:var(--line);background:transparent}
+.cell.adj{box-shadow:inset 0 0 0 1.5px var(--warn)} .cell .ab{font-size:10.5px;letter-spacing:-.03em}
+.dues th.mh{line-height:1.15;font-size:11.5px} .dues th.mh small{display:block;font-size:10px;color:var(--muted);font-weight:500}
+.dues td,.dues th{padding:5px 2px} .dues .stk{text-align:right;padding-right:6px;white-space:nowrap}
+.dues td:first-child b{font-weight:600}
+.dues tr.dorm td{opacity:.55} .dz{display:block;font-size:10.5px;color:var(--muted);font-weight:500;line-height:1}
+.dues tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 40%,transparent)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin:-2px 0 10px}
+.legend span{display:inline-flex;align-items:center;gap:5px} .legend .cell{width:20px;height:18px;border-radius:6px;font-size:9.5px;font-style:normal}
+details.memcard summary{list-style:none;display:flex;align-items:baseline;gap:10px;cursor:pointer}
+details.memcard summary::-webkit-details-marker{display:none}
+details.memcard summary h2{margin:0} details.memcard .chev{margin-left:auto;align-self:center;color:var(--muted);transition:transform .2s}
+details.memcard[open] .chev{transform:rotate(180deg)}
 .bars{display:flex;flex-direction:column;gap:8px}
 .bar{display:grid;grid-template-columns:84px 1fr auto;gap:8px;align-items:center;font-size:13px}
 .bar .track{height:10px;min-width:40px;background:var(--bg);border-radius:5px;overflow:hidden}
@@ -177,20 +199,61 @@ body{overflow-x:clip}
   .form{display:grid;grid-template-columns:1fr 1fr} .form button{grid-column:1/-1}
   .form input,.form select{width:100%}
   input[type="number"]{width:100%}
+  .ledwrap{overflow:visible}
   table.list thead{display:none}
-  table.list tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .lgroup:first-child .mhead{border-radius:18px 18px 0 0}
+  table.list tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"name name amt" "date month cat";gap:2px 8px;padding:9px 14px;border-bottom:1px solid var(--line);align-items:center}
   table.list td{border:0;padding:0}
-  table.list .c-date{grid-column:1/-1;font-size:12px;color:var(--muted)}
-  table.list .c-amt{font-weight:700;font-size:15px;text-align:right}
-  table.list .c-cat,table.list .c-month,table.list .c-del{grid-column:1/-1}
-  table.list .c-month:empty,table.list .c-del:empty,table.list .c-bal{display:none}
-  .dues td,.dues th{padding:5px 3px} .cell{min-width:38px}
+  table.list .c-name{grid-area:name;font-weight:600;min-width:0}
+  table.list .c-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  table.list .c-name .memo{font-weight:400;display:inline;margin-left:6px}
+  table.list .c-name .memo::before{content:"· "}
+  table.list .c-amt{grid-area:amt;font-weight:700;font-size:15px;text-align:right;align-self:start}
+  table.list .c-date{grid-area:date;font-size:11.5px;color:var(--muted)}
+  table.list .c-date .memo{font-size:11.5px}
+  table.list .c-month{grid-area:month;min-width:0}
+  table.list .c-cat{grid-area:cat;text-align:right;white-space:normal}
+  table.list .c-cat select.cat,table.list .c-month select.cat{max-width:150px;font-size:12px;padding:2px 4px}
+  table.list .c-cat .memo{text-align:right}
+  table.list .c-del{grid-column:1/-1}
+  table.list .c-del:empty,table.list .c-bal{display:none}
+  .dues td,.dues th{padding:5px 2px}
 }
+.ledbar{display:grid;gap:8px;margin-bottom:10px}
+.ledq{width:100%;padding:10px 12px;border-radius:12px;font-size:15px;-webkit-appearance:none;appearance:none}
+.ledsel{display:grid;grid-template-columns:1fr 1fr;gap:8px} .ledsel select{width:100%;padding:8px 10px;border-radius:10px}
+.ledsum{margin:0 0 8px 2px}
+.mhead{position:sticky;top:var(--crestH,0px);z-index:3;display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:color-mix(in srgb,var(--surface) 92%,var(--bg));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:10px 14px 8px;border-bottom:1px solid var(--line);font-size:12.5px}
+.lgroup:first-child .mhead{border-radius:16px 16px 0 0}
+.mh-m{font-family:var(--display);font-weight:700;font-size:14px;color:var(--ink)}
+.mh-s{display:inline-flex;gap:10px;align-items:baseline;font-weight:600}
+.mh-n{color:var(--muted);font-weight:500}
+.moreb{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0 0 16px 16px;padding:14px;color:var(--accent);background:transparent}
+.ledwrap{overflow-x:auto}
+.fchero .fcmsg{margin:14px 0 0;font-size:13px;color:#CFCAB9;line-height:1.65} .fchero .fcmsg b{color:var(--gold)}
+.snap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.scen-base{border-color:var(--accent)} .scen .value{font-size:24px}
+.snapdots{display:none}
+details.fold summary{list-style:none;display:flex;align-items:baseline;gap:10px;cursor:pointer}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary h2{margin:0} details.fold .chev{margin-left:auto;align-self:center;color:var(--muted);transition:transform .2s}
+details.fold[open] .chev{transform:rotate(180deg)}
+dl.assume{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:6px 0 0}
+dl.assume div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+dl.assume dt{color:var(--muted);font-size:12.5px} dl.assume dd{margin:0;font-weight:600;font-family:var(--mono)}
+table.sens th,table.sens td{padding:8px 6px} table.sens td.on{background:var(--accent-soft);font-weight:700;border-radius:6px}
+.duehint{display:flex;align-items:center;gap:8px;margin-top:12px}
+details.mini{margin-top:8px} details.mini summary{cursor:pointer;font-size:12.5px;color:var(--accent);list-style:none} details.mini summary::-webkit-details-marker{display:none}
+details.mini summary::after{content:" ▾"} details.mini[open] summary::after{content:" ▴"}
 .tabbar{display:none}
 .pager{display:none}
 @keyframes inR{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
 @keyframes inL{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
 #view.inR{animation:inR .22s ease-out} #view.inL{animation:inL .22s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#view.inR .card,#view.inL .card{animation:rise .32s ease-out both} #view .card:nth-child(2){animation-delay:.03s} #view .card:nth-child(3){animation-delay:.06s} #view .card:nth-child(4){animation-delay:.09s}
+button,.btn,.tabbar a,.cell,.chip,.quick button,.quick a{transition:transform .12s ease,background-color .15s,color .15s}
+button:active,.tabbar a:active,.quick button:active,.quick a:active,button.cell:active{transform:scale(.96)}
 @media (max-width:640px){
   #tabs{display:none}
   .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -214,6 +277,14 @@ dialog::backdrop{background:rgba(7,11,30,.55)}
 .gate form{display:grid;gap:10px;width:100%}
 .gate input{width:100%;text-align:center;font-size:16px;padding:10px}
 body.locked #tabs,body.locked .tabbar,body.locked .pager,body.locked .crest .toolbar{display:none!important}
+@media (max-width:640px){
+  .snap{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:12px -12px 0;padding:0 12px 4px;scrollbar-width:none}
+  .snap::-webkit-scrollbar{display:none}
+  .snap>.card{flex:0 0 82%;scroll-snap-align:center}
+  .snapdots{display:flex;justify-content:center;gap:6px;margin:8px 0 0}
+  .snapdots i{width:6px;height:6px;border-radius:3px;background:var(--line);transition:width .2s} .snapdots i.on{width:16px;background:var(--accent)}
+  dl.assume{grid-template-columns:1fr}
+}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -306,9 +377,10 @@ const won=n=>EN?(n<0?"−":"")+"₩"+Math.abs(Math.round(n)).toLocaleString("en-
 const wonS=n=>(n>0?"+":"")+won(n);
 const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 const addM=(k,n)=>{let[y,m]=k.split("-").map(Number);m+=n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+"-"+String(m).padStart(2,"0")};
+const wonK=v=>{ const a=Math.abs(v), sg=v<0?"−":""; return EN?`${sg}₩${a>=1e6?(a/1e6).toFixed(2).replace(/0$/,"")+"M":Math.round(a/1000)+"K"}`:`${sg}${(a/10000).toFixed(a>=1e6?0:1).replace(/\.0$/,"")}만`; };
 const monthPlus=(k,d)=>{const[y,m]=k.split("-").map(Number);const t=new Date(y,m-1+d,1);return ym(t)};
 const mLabel=k=>{const[y,m]=k.split("-");return EN?`${MON[Number(m)-1]} '${y.slice(2)}`:`${y.slice(2)}년 ${Number(m)}월`};
-const DICT={", 또는 징수율": ", or collection rate of", "/ {n}명": "/ {n}", "CSV로 내보내기": "Export CSV", "{m} 지출": "{m} spending", "{m} 회비": "{m} dues", "PC에서는 끌어다 놓아도 돼요 · .xlsx, .csv": "On a computer you can drag & drop · .xlsx, .csv", "{a} 납부 · 낼 돈 {a}": "Paid {a} · due {a}", "{a} 납부 · 낼 돈 {a}. 누르면 불참 조정({a}) 켜고 끄기": "Paid {a} · due {a}. Tap to toggle absence rate ({a})", "{m}회비": "{m} dues", "{n}/{n} {n}:{n} 반영본": "Published {n}/{n} {n}:{n}", "{n}/{n} {n}:{n} 반영본 ·": "Published {n}/{n} {n}:{n} ·", "{n}/{n} 구장비": "Pitch fee for {n}/{n}", "{n}개월 ({n}주)": "{n} months ({n} weeks)", "{n}개월 · 징계 검토": "{n} mo · review", "{n}개월 뒤 · 가장 낮을 때 {a} ({n}/{n} 주)": "In {n} months · lowest {a} (week of {n}/{n})", "{n}건": "{n}", "{n}건 · 합계": "{n} items · total", "{n}만": "{n}0K", "{n}만원 입금은 메모가 없어도 회비로 들어가요.": "₩{n}0,000 deposits count as dues even without a memo.", "{n}만원 입금은 메모가 없어도 회비로 들어가요. 올린 뒤에는 홈의": "₩{n}0,000 deposits count as dues even without a memo. After uploading, tap", "{n}일이 지나면 {n}주마다 {a}이에요(제{n}조). 회비보다 더 낸 금액과 ‘연체료/벌금’으로 분류한 입금은 연체료나 벌금을 낸 것으로 세요.": "After the {n}th, {n} week late = {a} (Art. {n}). Amounts paid above dues and deposits tagged ‘Late fee/Fine’ count as fees paid.", "{n}회": "{n}×", "{n}회 구장비": "Pitch fee per game", "· 보낼 때 메모에": "· When sending, put", "가입 월": "Joined", "가정": "Assumptions", "거래": "Ledger", "거래내역": "Ledger", "거래내역서 올리기": "Upload statement", "경조 → 경조사": "경조 → Gifts", "경조사": "Gifts & condolences", "경조사(제{n}조)나 큰 지출 대비": "Buffer for gifts (Art. {n}) or big expenses", "관리자": "Admin", "관리자 로그인": "Admin login", "관리자 모드": "Admin mode", "관리자 비밀번호": "Admin password", "관리자 비밀번호 (총무·공동 관리자)": "Admin password (treasurer & co-admin)", "관리자 비밀번호 바꾸기": "Change admin password", "관리자가 이 화면을 열 때마다 다음 달 예측이 저장돼요. {m}이 끝나면 여기에 예측과 실제가 나란히 나와요.": "Each time an admin opens this page, next month's forecast is saved. After {m} ends, forecast and actual appear side by side here.", "구분": "Type", "구장비": "Pitch fees", "구장비 · 물·기타": "Pitch fee · water & misc", "구장비 → 구장비": "구장비 → Pitch fees", "구장비, 물값, 장비, 회식, 대회, 벌금, 경조사": "a category word (pitch, water, gear, dinner, tournament, fine, gift)", "금액": "Amount", "기간": "Horizon", "기본": "Base", "기본 · 최근 실적 그대로": "Base · recent actuals", "기본 설정": "Basics", "기본 시나리오는 괜찮지만, 보수적으로 보면": "Base case is fine, but in the downside case the balance runs out in", "기준 기간 결제 평균 {a}": "Base-period average {a}", "기준 기간 중앙값 {a}. 장비·유니폼·대회·회식·경조사는 일회성이라 빼요": "Base-period median {a}. Gear, uniforms, tournaments, dinners and gifts are one-offs, so excluded", "기준 기간 평균 {n}%": "Base-period average {n}%", "기타수입": "Other income", "기타수입 → 기타수입": "기타수입 → Other income", "기타지출": "Other spending", "기타지출 → 기타지출": "기타지출 → Other spending", "나갈 돈": "Out", "낙관적": "Upside", "낙관적 · 징수율 {n}%p, 지출 {n}%": "Upside · collection {n}pp, costs {n}%", "날짜": "Date", "남은 기간": "rest of month", "납부": "Paid", "내역서 올리기": "Upload", "내용": "Description", "낸 사람": "Payer", "낸 사람 고르기": "Choose payer", "눌러서 엑셀 파일 고르기": "Tap to choose the Excel file", "눌러서 열기": "tap to open", "눌러서 파일 올리기": "Tap to upload a file", "다음 업로드 오늘": "Next upload: today", "대시보드": "Dashboard", "대회 참가비, 새 유니폼, 연말 회식, 경조사 화환처럼 미리 아는 큰 지출을 넣으면 그달은 평균 대신 이 금액으로 계산해요.": "Add known big costs (tournament fees, new kits, year-end dinner, flowers). That month uses this amount instead of the average.", "대회/참가비": "Tournaments", "들어가기": "Enter", "들어올 돈": "In", "매주 월요일 추천 · 회비 마감({n}일)이 지난 주라 미납·연체도 같이 확인돼요": "Every Monday recommended · dues deadline (the {n}th) just passed, so you can check unpaid and late too", "메모": "Memo", "메모 쓰는 법": "How to write memos", "메모대로 되돌리기": "Back to memo-based", "메모대로: 구장비": "From memo: Pitch fees", "메모대로: 기타지출": "From memo: Other spending", "메모대로: 기타수입": "From memo: Other income", "메모대로: 물/간식": "From memo: Water & snacks", "메모대로: 유니폼": "From memo: Uniforms", "메모대로: 이자": "From memo: Interest", "메모대로: 장비": "From memo: Gear", "메모대로: 취소/상쇄": "From memo: Reversal", "메모대로: 회비": "From memo: Dues", "메모대로: 미분류": "From memo: Unclassified", "메모대로: 회식": "From memo: Team dinner", "메모대로: 대회/참가비": "From memo: Tournaments", "메모대로: 경조사": "From memo: Gifts", "메모대로: 연체료/벌금": "From memo: Late fee/Fine", "명": "", "명단 기준 {n}명": "{n} on the roster", "명단에 없는 이름으로 들어온 회비 {n}건": "{n} dues payments from names not on the roster", "목표 예비비": "Target reserve", "물/간식": "Water & snacks", "물·기타": "water & misc", "물값": "Water", "물값 → 물/간식": "물값 → Water & snacks", "미납": "Unpaid", "미분류": "Unclassified", "민감도: {n}개월 뒤 잔액": "Sensitivity: balance in {n} months", "반복 지출 (물·기타, 월)": "Recurring costs (water & misc, monthly)", "반영 안 된 변경 있음": "unpublished changes", "벌금 → 연체료/벌금": "벌금 → Late fee/Fine", "보기": "View", "보수적": "Downside", "보수적 · 징수율 {n}%p, 지출 {n}%": "Downside · collection {n}pp, costs {n}%", "분류": "Category", "불러오는 중…": "Loading…", "불참 조정 회비": "Absence rate", "불참 조정({a} 제{n}조)": "absence rate ({a}, Art. {n})", "빼기": "Remove", "새 거래": "New transactions:", "새 비밀번호, {n}자 이상": "New password, {n}+ characters", "선택": "optional", "설정": "Settings", "손익분기 회비": "Break-even dues", "수입": "Income", "순증감": "Net", "시작 잔액": "Opening balance", "아직 없어요.": "None yet.", "아직 연체된 회비가 없어요.": "No late dues yet.", "앞으로 {n}주": "Next {n} weeks", "없음": "None", "에 잔액이 바닥나요. 지금 지출을 회비만으로 맞추려면 {n}인당": ". To cover current costs with dues alone, each member needs", "연속 미납": "Unpaid streak", "연체료 ({n}주당)": "Late fee (per {n} week)", "연체료 적용 시작 월": "Late fees apply from", "연체료/벌금": "Late fee/Fine", "예: 겨울 대회 참가비": "e.g. Winter tournament fee", "예: 현금 회비 김OO": "e.g. Cash dues from a member", "예: 심판비": "e.g. Referee fee", "예비비 {a} 아래로 내려가는 주가 있어요": "Dips below the {a} reserve in some weeks", "예비비 {a} 이상 유지": "Stays above the {a} reserve", "예상 잔액": "Projected balance", "예정된 일회성 지출": "Planned one-off costs", "예측": "Forecast", "예측 vs 실적": "Forecast vs actual", "예측 보기 →": "Forecast →", "오늘": "Today", "오늘 잔액 {a}에서 출발해요. {n}일 전후 회비가 들어오면 올라가고, 시합하는 일요일마다 구장비와 물값이 나가서 내려가요. 매달 첫 주에는 일회성 지출 예비가 빠져요.": "Starts from today's balance of {a}. It rises when dues come in around the {n}th and falls each match Sunday with pitch and water costs. A one-off buffer is taken in the first week of each month.", "용병 {n}명 유니폼 값": "Kits for {n} guest players", "원": "₩", "월": "Month", "월 회비": "Monthly dues", "월 회비 ({n}인)": "Monthly dues (per person)", "월말 잔액": "Month-end", "월말 잔액과 {n}개월 예상 차트": "Balance and {n}-month forecast chart", "월별 합계 (기본)": "Monthly totals (base)", "유니폼": "Uniforms", "유니폼 → 유니폼": "유니폼 → Uniforms", "으로 바꾸거나 되돌릴 수 있어요. {n}개월 넘게 계속 미납이면 ‘징계 검토’로 표시돼요(제{n}조).": "or back. {n}+ months unpaid in a row is flagged ‘review’ (Art. {n}).", "은행 증명서 발급하기 → 예금 → 거래내역 확인서": "Issue bank certificate → Deposits → Transaction statement", "을 누르면 최신 데이터가 든 새 파일이 생겨요. 그 파일이 곧 백업이고 팀원 공유용이에요.": "to create a new file with the latest data. That file is both your backup and the team copy.", "을 눌러주세요.": ".", "을 추가했어요. 이미 장부에 있던 {n}건은 건너뛰었어요. 확인이 필요한 거래는 거래내역 탭의 ‘확인 필요’에서 볼 수 있어요.": "added. Skipped {n} already in the ledger. Items to review are under ‘Needs review’ in the Ledger tab.", "이 달 회비부터 연체료를 계산해요": "Late fees are counted from this month's dues", "이 장부는 파일 하나로 돌아가요. 업로드한 뒤 홈의": "This ledger runs as a single file. After uploading, tap", "이름": "Name", "이메일로 받은 엑셀 파일을 여기에 올리기": "Upload the Excel file you received by email here", "이미 장부에 있는 거래는 자동으로 건너뛰어요. 기간이 겹쳐도 괜찮아요.": "Transactions already in the ledger are skipped, so overlapping periods are fine.", "이상이면 돼요.": "is enough.", "이자": "Interest", "일회성": "One-off", "일회성 예비 · 구장비 · 물·기타": "One-off buffer · pitch fee · water & misc", "일회성 예비": "One-off buffer", "일회성 지출 (월 평균)": "One-off costs (monthly average)", "임원진만 거래내역을 올리고 수정할 수 있어요. 한 번 들어가면 이 기기에서는 ‘잠그기’를 누르기 전까지 계속 유지돼요.": "Only officers can upload and edit. Once signed in, this device stays signed in until you tap ‘Lock’.", "자동": "Auto", "잔액": "Balance", "잔액 예측": "Forecast", "잠그기": "Lock", "장부 마지막 거래 {m}": "Last transaction {m}", "장부 시작 월": "Ledger start month", "장부를 불러오는 중이에요…": "Loading the ledger…", "장비": "Gear", "장비 → 장비": "장비 → Gear", "적요가 이름이 아닌 입금(예: ‘{m}회비’)은 누가 냈는지 골라주세요. 그 회원의 납부로 들어가요.": "For deposits whose description isn't a name (e.g. ‘Oct dues’), choose who paid. It counts as that member's payment.", "전체": "All", "점선은 앞으로 {n}주 예상": "Dashed: next {n} weeks", "주": "Week", "주말 잔액": "Week-end balance", "주별 잔액": "Weekly balance", "주별 잔액 전망": "Weekly balance outlook", "주별 잔액 전망 차트": "Weekly balance outlook chart", "주별 현금흐름 (기본)": "Weekly cash flow (base)", "지금 통장에 있는 돈": "Current balance", "지금까지 장비·대회·회식·경조사 {a} ÷ {n}개월. 예정 지출을 넣은 달은 둘 중 큰 금액을 써요": "Gear, tournaments, dinners and gifts so far {a} ÷ {n} months. Months with a planned cost use the larger amount", "지출": "Expense", "직접 입력…": "Custom…", "징수율 \\ 회비": "Collection \\ dues", "참가비 → 대회/참가비": "참가비 → Tournaments", "처럼 분류 이름을 쓰면 그대로 분류돼요.": "in the memo and it's categorized automatically.", "첫 거래 전에 통장에 있던 돈": "Money in the account before the first transaction", "최근 실적으로 되돌리기": "Reset to recent actuals", "추가": "Add", "취소": "Cancel", "취소/상쇄": "Reversal", "토스 거래내역서 올리기": "Upload Toss bank statement", "토스 거래내역서 파일 올리기": "Upload Toss bank statement file", "토스 앱 → 토스뱅크 → 오른쪽 위 설정": "Toss app → Toss Bank → Settings (top right)", "토스 잔액과 일치": "Matches bank balance", "토스로 보낼 때 메모에 분류 이름을 쓰면 올릴 때 그대로 분류돼요. 다른 말을 써도 메모는 그대로 보여요. 분류는 거래내역에서 언제든 바꾸거나 직접 입력할 수 있어요.": "Write a category word in the Toss memo when sending and it's categorized on upload. Other memos are kept as-is. You can change or type a category in the Ledger anytime.", "토스에서 받는 법": "How to get it from Toss", "통장을 거치지 않은 현금 거래를 적을 때 쓰세요. 통장 거래는 토스 엑셀로 불러오면 자동으로 들어와요.": "For cash that never touched the account. Bank transactions come in automatically from the Toss Excel file.", "팀원은 링크로 들어오면 보기만 할 수 있어요. 관리자 비밀번호를 넣어야 올리기·수정이 열려요.": "Members opening the link can only view. The admin password unlocks uploads and edits.", "파일 저장": "Save file", "페이지": "Pages", "하나해 FC": "HANA HAE FC", "한": "한", "한 달 시합(구장비) 횟수": "Games per month (pitch bookings)", "한 달 지출 {a} ÷ 내는 사람 {n}명": "Monthly costs {a} ÷ {n} paying members", "한국어로 보기": "한국어로 보기", "해당하는 거래가 없어요.": "No matching transactions.", "현금 거래 직접 입력": "Add a cash transaction", "현금 입력": "Add cash", "홈": "Home", "확인 필요 ({n})": "Needs review ({n})", "확인 필요": "Needs review", "환불 → 취소/상쇄": "환불 → Reversal", "활동": "Active", "활동 회원 수": "Active members", "활동으로": "Reactivate", "회": "×", "회비": "Dues", "회비 {n}명": "Dues · {n} members", "회비 {n}명 · 구장비 · 물·기타": "Dues · {n} members · pitch fee · water & misc", "회비 → 회비": "회비 → Dues", "회비 납부": "Dues", "회비 납부 {n}%": "Dues paid {n}%", "회비 마감일 (매월)": "Dues deadline (day of month)", "회비 월": "Dues month", "회비 장부": "Dues Ledger", "회비 징수율": "Collection rate", "회비 통장 고르고, 기간은 최근 {n}~{n}주로 선택": "Pick the club account and the last {n}–{n} weeks", "회비통장에서 나가는 횟수. 통장 기록 평균은 {n}회예요(개인 돈으로 낸 건 빼요)": "Times paid from the club account. Bank-record average is {n} (personal payments excluded)", "회식": "Team dinner", "회식 → 회식": "회식 → Team dinner", "회원 명단": "Roster", "회원별 회비 납부 현황": "Dues by member", "회칙": "Club rules", "회칙 제{n}조": "Club rules, Art. {n}", "회칙 제{n}조에 따라 매월 {n}일까지 {a}이에요. {n}일 이후에 낸 돈은 다음 달 회비로 세요. {n}개월 넘게 계속 미납이면 ‘징계 검토’로 표시돼요(제{n}조).": "Per Art. {n}, dues are due by the {n}th each month ({a}). Payments after the {n}th count toward next month. {n}+ months unpaid in a row is flagged ‘review’ (Art. {n}).", "회칙 제{n}조에 따라 매월 {n}일까지 {a}이에요. {n}일 이후에 낸 돈은 다음 달 회비로 세요. 칸을 누르면 그달을": "Per Art. {n}, dues are due by the {n}th each month ({a}). Payments after the {n}th count toward next month. Tap a cell to set that month to the", "회칙상 연체료 ({m}분부터)": "Late fees per club rules (from {m})", "휴면": "Inactive", "휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요(제{n}조).": "Inactive members aren't counted as unpaid. Set the join month to the month of their first dues (Art. {n}).", "휴면으로": "Set inactive", "기준: {m}·{m} 실적 ({m}은 중간에 시작한 달이라 뺐어요)": "Basis: {m} and {m} actuals ({m} excluded as a partial month)", "기준: {m}·{m} 실적": "Basis: {m} and {m} actuals", "기준: {m}·{m}·{m} 실적": "Basis: {m}, {m} and {m} actuals", "기준: {m}·{m}·{m} 실적 ({m}은 중간에 시작한 달이라 뺐어요)": "Basis: {m}, {m} and {m} actuals ({m} excluded as a partial month)", "연체료·벌금으로 들어온 돈: Player {n} {a}": "Late fees/fines received: Player {n} {a}", ", 보수적으로 봐도 {a}이에요. 지금 지출을 회비만으로 맞추려면 {n}인당": ". Even in the downside case it's {a}. To cover current costs with dues alone, each member needs", "기본 시나리오로도": "Even in the base case, the balance goes negative in", "에 잔액이 마이너스가 돼요. 지금 지출을 회비만으로 맞추려면 {n}인당": ". To cover current costs with dues alone, each member needs", "매달 평균": "Averaging", "흐름이에요. {n}개월 뒤 예상 잔액은": "per month. Projected balance in {n} months:", "물·기타 · 일회성 예비": "water & misc · one-off buffer", "회비 {n}명 · 물·기타": "Dues · {n} members · water & misc", "회비 {n}명 · 구장비": "Dues · {n} members · pitch fee", "링크에 반영했어요. 팀원 화면에는 보통 {n}~{n}분, 늦으면 {n}분 안에 바뀌어요.": "Published. Members see it in {n}–{n} min, at most {n} min.", "링크에 반영했어요. 팀원 화면에는 보통 {n}~{n}분, 늦으면 {n}분 안에 바뀌어요. 맨 위에 ‘{n}/{n} {n}:{n} 반영본’이 보이면 최신이에요.": "Published. Members see it in {n}–{n} min, at most {n} min. ‘Published {n}/{n} {n}:{n}’ at the top means it's current.", "‘거래 금액’ 열을 찾지 못했어요.": "Couldn't find the ‘Amount’ column.", "‘거래 일시’ 열을 찾지 못했어요. 토스 거래내역서 엑셀인지 확인해주세요.": "Couldn't find the ‘Date’ column. Check that it's a Toss statement Excel file.", "관리자 비밀번호를 바꿨어요. 공동 관리자에게만 알려주세요.": "Admin password changed. Share it with officers only.", "내보내기를 취소했거나 하지 못했어요.": "Export was cancelled or failed.", "링크에 반영하는 중…": "Publishing…", "반영하지 못했어요.": "Couldn't publish.", "이 계정은 보기만 할 수 있어요. 수정하려면 장부 주인에게 편집 권한을 받아야 해요.": "This account can only view. Ask the owner for edit access.", "이 브라우저에 저장하지 못했어요. 백업 파일을 꼭 저장해 두세요.": "Couldn't save in this browser. Please save a backup file.", "이 화면에서는 파일 저장이 안 돼요.": "Saving files isn't available here.", "장부를 아직 불러오지 못했어요. 인터넷 연결을 확인해주세요.": "Still loading the ledger. Check your connection.", "저장 공간이 가득 찼어요. 오래된 거래를 정리한 뒤 다시 해주세요.": "Storage is full. Remove old transactions and try again.", "지금은 장부에 저장할 수 없어서 불러올 수 없어요.": "Can't import right now because the ledger can't be saved.", "처음 한 번만, 설정 탭에서 GitHub 토큰을 넣어주세요.": "One-time setup: add a GitHub token in Settings.", "최신 장부 파일을 저장했어요. 이 파일을 단톡방에 올리면 팀원은 보기만 되고, 관리자는 이 파일을 열어서 비밀번호로 이어서 관리하면 돼요.": "Saved the latest ledger file. Members can only view it; officers can open it and continue with the password.", "추가했어요.": "Added.", "토큰을 저장했어요. 이제 홈의 ‘링크에 반영’ 버튼을 쓰면 돼요.": "Token saved. Use ‘Publish’ on Home from now on.", "파일을 읽지 못했어요. 토스에서 받은 엑셀 파일이 맞는지 확인해주세요.": "Couldn't read the file. Check that it's the Excel file from Toss.", "파일을 저장하지 못했어요. 잠시 뒤 다시 해주세요.": "Couldn't save the file. Please try again.", "{n}건 저장하는 중…": "Saving {n}…", "링크에 반영": "Publish", "링크 반영용 GitHub 토큰": "GitHub token for publishing", "토큰 저장": "Save token", "토큰": "Token", "저장돼 있어요.": "Saved.", "처음 한 번만 넣으면 돼요. 이 기기 브라우저에만 저장되고, 장부 파일에는 들어가지 않아요.": "Enter it once. It's stored only in this browser, never in the ledger file.", "장부를 보려면 claude.ai에 로그인해야 해요.": "Sign in to claude.ai to view the ledger.", "데모 · 이름 가림": "Demo · member names anonymized", "맞아요": "Correct", "추정": "Estimate", "모두 냈어요": "Everyone has paid", "아직 안 낸 사람 (마감 {n}일)": "Not yet paid (due the {n}th)", "아직 지출이 없어요.": "No spending yet.", "미납 {n}명": "{n} unpaid", "전원 납부": "All paid", "아직": "Pending", "조정 납부": "Absence paid", "조정 미납": "Absence unpaid", "조정 아직": "Absence pending", "없어요.": "None.", "{n}개월": "{n} mo", "링크에 반영했어요. 영문 데모(이름 가림)도 같이 업데이트했어요. 보통 {n}~{n}분, 늦으면 {n}분 안에 바뀌어요.": "Published. The English demo (names anonymized) was updated too. Usually {n}–{n} min, at most {n} min.", "링크에 반영했어요. 데모는 업데이트하지 못했어요. 다시 눌러주세요. 보통 {n}~{n}분, 늦으면 {n}분 안에 바뀌어요.": "Published, but the demo couldn't be updated. Please tap again. Usually {n}–{n} min, at most {n} min.", "결장 납부": "Absent · paid", "결장 미납": "Absent · unpaid", "결장 아직": "Absent · pending", "{m} 결장": "{m} absent", "{m} 결장 ✕": "{m} absent ✕", "+ 결장": "+ Absence", "결장 등록": "Add absence", "결장 취소": "Remove absence", "{m} 가입": "Joined {m}", "{a} 납부 · 낼 돈 {a}. 누르면 결장({a}) 켜고 끄기": "Paid {a} · due {a}. Tap to toggle absence ({a})", "회칙 제{n}조에 따라 매월 {n}일까지 {a}이에요. {n}일 이후에 낸 돈은 다음 달 회비로 세요. 칸을 누르면 그달을": "Per Art. {n}, dues are due by the {n}th each month ({a}). Payments after the {n}th count toward next month. Tap a cell to set that month to", "결장({a} 제{n}조)": "absence ({a}, Art. {n})", "휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요(제{n}조). 가입 월 전은 미납·징계로 세지 않아요.": "Inactive members aren't counted as unpaid. Set the join month to the month of their first dues (Art. {n}). Months before joining don't count as unpaid.", "한 달 빠지는 회원은 ‘+ 결장’에서 그달을 고르면 회비가 {a}으로 바뀌어요(제{n}조).": "For a member sitting out a month, pick it under ‘+ Absence’ and their dues drop to {a} (Art. {n}).", "휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요(제{n}조). 가입 월 전은 미납·징계로 세지 않아요. 한 달 빠지는 회원은 ‘+ 결장’에서 그달을 고르면 회비가 {a}으로 바뀌어요(제{n}조).": "Inactive members aren't counted as unpaid. Set the join month to the month of their first dues (Art. {n}). Months before joining don't count as unpaid. For a member sitting out a month, pick it under ‘+ Absence’ and their dues drop to {a} (Art. {n}).", "링크에 반영하는 중…": "Publishing…", "잠시 뒤 자동 반영": "Will publish shortly", "반영하는 중…": "Publishing…", "링크에 자동 반영했어요. 팀원 화면은 {n}~{n}분 안에 바뀌어요.": "Auto-published. Members see it within {n}–{n} min.", "반영하려면 관리자 비밀번호를 한 번만 다시 넣어주세요.": "Enter the admin password once more to publish.", "토큰 등록": "Register token", "토큰을 등록했어요. 이제 바꾸면 자동으로 링크에 반영돼요.": "Token registered. Changes now publish automatically.", "관리자 비밀번호가 맞지 않아요.": "Wrong admin password.", "엑셀 비밀번호": "Excel password", "토스 거래내역 파일이 잠겨 있어요. 토스에서 받은 파일 비밀번호를 넣어주세요. 한 번 넣으면 다음부터는 묻지 않아요.": "This Toss statement is password-protected. Enter the file password from Toss. You only need to do this once.", "비밀번호가 맞지 않아요. 다시 넣어주세요.": "Wrong password. Try again.", "열기": "Open", "파일을 여는 중…": "Opening file…", "비밀번호가 맞지 않아서 파일을 열지 못했어요.": "Wrong password, so the file could not be opened.", "잠긴 파일을 여는 도구를 불러오지 못했어요. 인터넷 연결을 확인해주세요.": "Could not load the unlock tool. Check your connection.", "등록돼 있어요.": "Registered.", "관리자 비밀번호로 들어오면 어느 기기에서든 바꾼 내용이 자동으로 링크에 반영돼요. 토큰이 만료됐을 때만 새로 넣으면 돼요.": "Sign in with the admin password on any device and changes publish automatically. Re-enter the token only when it expires.", "딱 한 번만 넣으면 돼요. 관리자 비밀번호로 잠가서 장부에 넣어두고, 그 뒤로는 비밀번호만 있으면 어느 기기에서든 자동으로 반영돼요.": "Enter it once. It is locked with the admin password and stored in the ledger, so any admin device publishes automatically.", "github_pat_로 시작": "starts with github_pat_", "지각비": "Late fee", "통장 이자": "Interest", "카드 캐시백": "Card cashback", "카드 캐시백 취소": "Card cashback reversal", "한 달 지출 {a} ÷ 회원 {n}명 (모두 낸다고 볼 때)": "Monthly spending {a} ÷ {n} members (if everyone pays)", "{m} 기준 {n}%": "{m}: {n}%", "최근 {n}개월 평균 {n}%": "Last {n}-month avg {n}%", "Other": "Other"};
+const DICT={", 또는 징수율": ", or collection rate of", "/ {n}명": "/ {n}", "CSV로 내보내기": "Export CSV", "{m} 지출": "{m} spending", "{m} 회비": "{m} dues", "PC에서는 끌어다 놓아도 돼요 · .xlsx, .csv": "On a computer you can drag & drop · .xlsx, .csv", "{a} 납부 · 낼 돈 {a}": "Paid {a} · due {a}", "{a} 납부 · 낼 돈 {a}. 누르면 불참 조정({a}) 켜고 끄기": "Paid {a} · due {a}. Tap to toggle absence rate ({a})", "{m}회비": "{m} dues", "{n}/{n} {n}:{n} 반영본": "Published {n}/{n} {n}:{n}", "{n}/{n} {n}:{n} 반영본 ·": "Published {n}/{n} {n}:{n} ·", "{n}/{n} 구장비": "Pitch fee for {n}/{n}", "{n}개월 ({n}주)": "{n} months ({n} weeks)", "{n}개월 · 징계 검토": "{n} mo · review", "{n}개월 뒤 · 가장 낮을 때 {a} ({n}/{n} 주)": "In {n} months · lowest {a} (week of {n}/{n})", "{n}건": "{n}", "{n}건 · 합계": "{n} items · total", "{n}만": "{n}0K", "{n}만원 입금은 메모가 없어도 회비로 들어가요.": "₩{n}0,000 deposits count as dues even without a memo.", "{n}만원 입금은 메모가 없어도 회비로 들어가요. 올린 뒤에는 홈의": "₩{n}0,000 deposits count as dues even without a memo. After uploading, tap", "{n}일이 지나면 {n}주마다 {a}이에요(제{n}조). 회비보다 더 낸 금액과 ‘연체료/벌금’으로 분류한 입금은 연체료나 벌금을 낸 것으로 세요.": "After the {n}th, {n} week late = {a} (Art. {n}). Amounts paid above dues and deposits tagged ‘Late fee/Fine’ count as fees paid.", "{n}회": "{n}×", "{n}회 구장비": "Pitch fee per game", "· 보낼 때 메모에": "· When sending, put", "가입 월": "Joined", "가정": "Assumptions", "거래": "Ledger", "거래내역": "Ledger", "거래내역서 올리기": "Upload statement", "경조 → 경조사": "경조 → Gifts", "경조사": "Gifts & condolences", "경조사(제{n}조)나 큰 지출 대비": "Buffer for gifts (Art. {n}) or big expenses", "관리자": "Admin", "관리자 로그인": "Admin login", "관리자 모드": "Admin mode", "관리자 비밀번호": "Admin password", "관리자 비밀번호 (총무·공동 관리자)": "Admin password (treasurer & co-admin)", "관리자 비밀번호 바꾸기": "Change admin password", "관리자가 이 화면을 열 때마다 다음 달 예측이 저장돼요. {m}이 끝나면 여기에 예측과 실제가 나란히 나와요.": "Each time an admin opens this page, next month's forecast is saved. After {m} ends, forecast and actual appear side by side here.", "구분": "Type", "구장비": "Pitch fees", "구장비 · 물·기타": "Pitch fee · water & misc", "구장비 → 구장비": "구장비 → Pitch fees", "구장비, 물값, 장비, 회식, 대회, 벌금, 경조사": "a category word (pitch, water, gear, dinner, tournament, fine, gift)", "금액": "Amount", "기간": "Horizon", "기본": "Base", "기본 · 최근 실적 그대로": "Base · recent actuals", "기본 설정": "Basics", "기본 시나리오는 괜찮지만, 보수적으로 보면": "Base case is fine, but in the downside case the balance runs out in", "기준 기간 결제 평균 {a}": "Base-period average {a}", "기준 기간 중앙값 {a}. 장비·유니폼·대회·회식·경조사는 일회성이라 빼요": "Base-period median {a}. Gear, uniforms, tournaments, dinners and gifts are one-offs, so excluded", "기준 기간 평균 {n}%": "Base-period average {n}%", "기타수입": "Other income", "기타수입 → 기타수입": "기타수입 → Other income", "기타지출": "Other spending", "기타지출 → 기타지출": "기타지출 → Other spending", "나갈 돈": "Out", "낙관적": "Upside", "낙관적 · 징수율 {n}%p, 지출 {n}%": "Upside · collection {n}pp, costs {n}%", "날짜": "Date", "남은 기간": "rest of month", "납부": "Paid", "내역서 올리기": "Upload", "내용": "Description", "낸 사람": "Payer", "낸 사람 고르기": "Choose payer", "눌러서 엑셀 파일 고르기": "Tap to choose the Excel file", "눌러서 열기": "tap to open", "눌러서 파일 올리기": "Tap to upload a file", "다음 업로드 오늘": "Next upload: today", "대시보드": "Dashboard", "대회 참가비, 새 유니폼, 연말 회식, 경조사 화환처럼 미리 아는 큰 지출을 넣으면 그달은 평균 대신 이 금액으로 계산해요.": "Add known big costs (tournament fees, new kits, year-end dinner, flowers). That month uses this amount instead of the average.", "대회/참가비": "Tournaments", "들어가기": "Enter", "들어올 돈": "In", "매주 월요일 추천 · 회비 마감({n}일)이 지난 주라 미납·연체도 같이 확인돼요": "Every Monday recommended · dues deadline (the {n}th) just passed, so you can check unpaid and late too", "메모": "Memo", "메모 쓰는 법": "How to write memos", "메모대로 되돌리기": "Back to memo-based", "메모대로: 구장비": "From memo: Pitch fees", "메모대로: 기타지출": "From memo: Other spending", "메모대로: 기타수입": "From memo: Other income", "메모대로: 물/간식": "From memo: Water & snacks", "메모대로: 유니폼": "From memo: Uniforms", "메모대로: 이자": "From memo: Interest", "메모대로: 장비": "From memo: Gear", "메모대로: 취소/상쇄": "From memo: Reversal", "메모대로: 회비": "From memo: Dues", "메모대로: 미분류": "From memo: Unclassified", "메모대로: 회식": "From memo: Team dinner", "메모대로: 대회/참가비": "From memo: Tournaments", "메모대로: 경조사": "From memo: Gifts", "메모대로: 연체료/벌금": "From memo: Late fee/Fine", "명": "", "명단 기준 {n}명": "{n} on the roster", "명단에 없는 이름으로 들어온 회비 {n}건": "{n} dues payments from names not on the roster", "목표 예비비": "Target reserve", "물/간식": "Water & snacks", "물·기타": "water & misc", "물값": "Water", "물값 → 물/간식": "물값 → Water & snacks", "미납": "Unpaid", "미분류": "Unclassified", "민감도: {n}개월 뒤 잔액": "Sensitivity: balance in {n} months", "반복 지출 (물·기타, 월)": "Recurring costs (water & misc, monthly)", "반영 안 된 변경 있음": "unpublished changes", "벌금 → 연체료/벌금": "벌금 → Late fee/Fine", "보기": "View", "보수적": "Downside", "보수적 · 징수율 {n}%p, 지출 {n}%": "Downside · collection {n}pp, costs {n}%", "분류": "Category", "불러오는 중…": "Loading…", "불참 조정 회비": "Absence rate", "불참 조정({a} 제{n}조)": "absence rate ({a}, Art. {n})", "빼기": "Remove", "새 거래": "New transactions:", "새 비밀번호, {n}자 이상": "New password, {n}+ characters", "선택": "optional", "설정": "Settings", "손익분기 회비": "Break-even dues", "수입": "Income", "순증감": "Net", "시작 잔액": "Opening balance", "아직 없어요.": "None yet.", "아직 연체된 회비가 없어요.": "No late dues yet.", "앞으로 {n}주": "Next {n} weeks", "없음": "None", "에 잔액이 바닥나요. 지금 지출을 회비만으로 맞추려면 {n}인당": ". To cover current costs with dues alone, each member needs", "연속 미납": "Streak", "연체료 ({n}주당)": "Late fee (per {n} week)", "연체료 적용 시작 월": "Late fees apply from", "연체료/벌금": "Late fee/Fine", "예: 겨울 대회 참가비": "e.g. Winter tournament fee", "예: 현금 회비 김OO": "e.g. Cash dues from a member", "예: 심판비": "e.g. Referee fee", "예비비 {a} 아래로 내려가는 주가 있어요": "Dips below the {a} reserve in some weeks", "예비비 {a} 이상 유지": "Stays above the {a} reserve", "예상 잔액": "Projected balance", "예정된 일회성 지출": "Planned one-off costs", "예측": "Forecast", "예측 vs 실적": "Forecast vs actual", "예측 보기 →": "Forecast →", "오늘": "Today", "오늘 잔액 {a}에서 출발해요. {n}일 전후 회비가 들어오면 올라가고, 시합하는 일요일마다 구장비와 물값이 나가서 내려가요. 매달 첫 주에는 일회성 지출 예비가 빠져요.": "Starts from today's balance of {a}. It rises when dues come in around the {n}th and falls each match Sunday with pitch and water costs. A one-off buffer is taken in the first week of each month.", "용병 {n}명 유니폼 값": "Kits for {n} guest players", "원": "₩", "월": "Month", "월 회비": "Monthly dues", "월 회비 ({n}인)": "Monthly dues (per person)", "월말 잔액": "Month-end", "월말 잔액과 {n}개월 예상 차트": "Balance and {n}-month forecast chart", "월별 합계 (기본)": "Monthly totals (base)", "유니폼": "Uniforms", "유니폼 → 유니폼": "유니폼 → Uniforms", "으로 바꾸거나 되돌릴 수 있어요. {n}개월 넘게 계속 미납이면 ‘징계 검토’로 표시돼요(제{n}조).": "or back. {n}+ months unpaid in a row is flagged ‘review’ (Art. {n}).", "은행 증명서 발급하기 → 예금 → 거래내역 확인서": "Issue bank certificate → Deposits → Transaction statement", "을 누르면 최신 데이터가 든 새 파일이 생겨요. 그 파일이 곧 백업이고 팀원 공유용이에요.": "to create a new file with the latest data. That file is both your backup and the team copy.", "을 눌러주세요.": ".", "을 추가했어요. 이미 장부에 있던 {n}건은 건너뛰었어요. 확인이 필요한 거래는 거래내역 탭의 ‘확인 필요’에서 볼 수 있어요.": "added. Skipped {n} already in the ledger. Items to review are under ‘Needs review’ in the Ledger tab.", "이 달 회비부터 연체료를 계산해요": "Late fees are counted from this month's dues", "이 장부는 파일 하나로 돌아가요. 업로드한 뒤 홈의": "This ledger runs as a single file. After uploading, tap", "이름": "Name", "이메일로 받은 엑셀 파일을 여기에 올리기": "Upload the Excel file you received by email here", "이미 장부에 있는 거래는 자동으로 건너뛰어요. 기간이 겹쳐도 괜찮아요.": "Transactions already in the ledger are skipped, so overlapping periods are fine.", "이상이면 돼요.": "is enough.", "이자": "Interest", "일회성": "One-off", "일회성 예비 · 구장비 · 물·기타": "One-off buffer · pitch fee · water & misc", "일회성 예비": "One-off buffer", "일회성 지출 (월 평균)": "One-off costs (monthly average)", "임원진만 거래내역을 올리고 수정할 수 있어요. 한 번 들어가면 이 기기에서는 ‘잠그기’를 누르기 전까지 계속 유지돼요.": "Only officers can upload and edit. Once signed in, this device stays signed in until you tap ‘Lock’.", "자동": "Auto", "잔액": "Balance", "잔액 예측": "Forecast", "잠그기": "Lock", "장부 마지막 거래 {m}": "Last transaction {m}", "장부 시작 월": "Ledger start month", "장부를 불러오는 중이에요…": "Loading the ledger…", "장비": "Gear", "장비 → 장비": "장비 → Gear", "적요가 이름이 아닌 입금(예: ‘{m}회비’)은 누가 냈는지 골라주세요. 그 회원의 납부로 들어가요.": "For deposits whose description isn't a name (e.g. ‘Oct dues’), choose who paid. It counts as that member's payment.", "전체": "All", "점선은 앞으로 {n}주 예상": "Dashed: next {n} weeks", "주": "Week", "주말 잔액": "Week-end balance", "주별 잔액": "Weekly balance", "주별 잔액 전망": "Weekly balance outlook", "주별 잔액 전망 차트": "Weekly balance outlook chart", "주별 현금흐름 (기본)": "Weekly cash flow (base)", "지금 통장에 있는 돈": "Current balance", "지금까지 장비·대회·회식·경조사 {a} ÷ {n}개월. 예정 지출을 넣은 달은 둘 중 큰 금액을 써요": "Gear, tournaments, dinners and gifts so far {a} ÷ {n} months. Months with a planned cost use the larger amount", "지출": "Expense", "직접 입력…": "Custom…", "징수율 \\ 회비": "Collection \\ dues", "참가비 → 대회/참가비": "참가비 → Tournaments", "처럼 분류 이름을 쓰면 그대로 분류돼요.": "in the memo and it's categorized automatically.", "첫 거래 전에 통장에 있던 돈": "Money in the account before the first transaction", "최근 실적으로 되돌리기": "Reset to recent actuals", "추가": "Add", "취소": "Cancel", "취소/상쇄": "Reversal", "토스 거래내역서 올리기": "Upload Toss bank statement", "토스 거래내역서 파일 올리기": "Upload Toss bank statement file", "토스 앱 → 토스뱅크 → 오른쪽 위 설정": "Toss app → Toss Bank → Settings (top right)", "토스 잔액과 일치": "Matches bank balance", "토스로 보낼 때 메모에 분류 이름을 쓰면 올릴 때 그대로 분류돼요. 다른 말을 써도 메모는 그대로 보여요. 분류는 거래내역에서 언제든 바꾸거나 직접 입력할 수 있어요.": "Write a category word in the Toss memo when sending and it's categorized on upload. Other memos are kept as-is. You can change or type a category in the Ledger anytime.", "토스에서 받는 법": "How to get it from Toss", "통장을 거치지 않은 현금 거래를 적을 때 쓰세요. 통장 거래는 토스 엑셀로 불러오면 자동으로 들어와요.": "For cash that never touched the account. Bank transactions come in automatically from the Toss Excel file.", "팀원은 링크로 들어오면 보기만 할 수 있어요. 관리자 비밀번호를 넣어야 올리기·수정이 열려요.": "Members opening the link can only view. The admin password unlocks uploads and edits.", "파일 저장": "Save file", "페이지": "Pages", "하나해 FC": "HANA HAE FC", "한": "한", "한 달 시합(구장비) 횟수": "Games per month (pitch bookings)", "한 달 지출 {a} ÷ 내는 사람 {n}명": "Monthly costs {a} ÷ {n} paying members", "한국어로 보기": "한국어로 보기", "해당하는 거래가 없어요.": "No matching transactions.", "현금 거래 직접 입력": "Add a cash transaction", "현금 입력": "Add cash", "홈": "Home", "확인 필요 ({n})": "Needs review ({n})", "확인 필요": "Needs review", "환불 → 취소/상쇄": "환불 → Reversal", "활동": "Active", "활동 회원 수": "Active members", "활동으로": "Reactivate", "회": "×", "회비": "Dues", "회비 {n}명": "Dues · {n} members", "회비 {n}명 · 구장비 · 물·기타": "Dues · {n} members · pitch fee · water & misc", "회비 → 회비": "회비 → Dues", "회비 납부": "Dues", "회비 납부 {n}%": "Dues paid {n}%", "회비 마감일 (매월)": "Dues deadline (day of month)", "회비 월": "Dues month", "회비 장부": "Dues Ledger", "회비 징수율": "Collection rate", "회비 통장 고르고, 기간은 최근 {n}~{n}주로 선택": "Pick the club account and the last {n}–{n} weeks", "회비통장에서 나가는 횟수. 통장 기록 평균은 {n}회예요(개인 돈으로 낸 건 빼요)": "Times paid from the club account. Bank-record average is {n} (personal payments excluded)", "회식": "Team dinner", "회식 → 회식": "회식 → Team dinner", "회원 명단": "Roster", "회원별 회비 납부 현황": "Dues by member", "회칙": "Club rules", "회칙 제{n}조": "Club rules, Art. {n}", "회칙 제{n}조에 따라 매월 {n}일까지 {a}이에요. {n}일 이후에 낸 돈은 다음 달 회비로 세요. {n}개월 넘게 계속 미납이면 ‘징계 검토’로 표시돼요(제{n}조).": "Per Art. {n}, dues are due by the {n}th each month ({a}). Payments after the {n}th count toward next month. {n}+ months unpaid in a row is flagged ‘review’ (Art. {n}).", "회칙 제{n}조에 따라 매월 {n}일까지 {a}이에요. {n}일 이후에 낸 돈은 다음 달 회비로 세요. 칸을 누르면 그달을": "Per Art. {n}, dues are due by the {n}th each month ({a}). Payments after the {n}th count toward next month. Tap a cell to set that month to the", "회칙상 연체료 ({m}분부터)": "Late fees per club rules (from {m})", "휴면": "Inactive", "휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요(제{n}조).": "Inactive members aren't counted as unpaid. Set the join month to the month of their first dues (Art. {n}).", "휴면으로": "Set inactive", "기준: {m}·{m} 실적 ({m}은 중간에 시작한 달이라 뺐어요)": "Basis: {m} and {m} actuals ({m} excluded as a partial month)", "기준: {m}·{m} 실적": "Basis: {m} and {m} actuals", "기준: {m}·{m}·{m} 실적": "Basis: {m}, {m} and {m} actuals", "기준: {m}·{m}·{m} 실적 ({m}은 중간에 시작한 달이라 뺐어요)": "Basis: {m}, {m} and {m} actuals ({m} excluded as a partial month)", "연체료·벌금으로 들어온 돈: Player {n} {a}": "Late fees/fines received: Player {n} {a}", ", 보수적으로 봐도 {a}이에요. 지금 지출을 회비만으로 맞추려면 {n}인당": ". Even in the downside case it's {a}. To cover current costs with dues alone, each member needs", "기본 시나리오로도": "Even in the base case, the balance goes negative in", "에 잔액이 마이너스가 돼요. 지금 지출을 회비만으로 맞추려면 {n}인당": ". To cover current costs with dues alone, each member needs", "매달 평균": "Averaging", "흐름이에요. {n}개월 뒤 예상 잔액은": "per month. Projected balance in {n} months:", "물·기타 · 일회성 예비": "water & misc · one-off buffer", "회비 {n}명 · 물·기타": "Dues · {n} members · water & misc", "회비 {n}명 · 구장비": "Dues · {n} members · pitch fee", "링크에 반영했어요. 팀원 화면에는 보통 {n}~{n}분, 늦으면 {n}분 안에 바뀌어요.": "Published. Members see it in {n}–{n} min, at most {n} min.", "링크에 반영했어요. 팀원 화면에는 보통 {n}~{n}분, 늦으면 {n}분 안에 바뀌어요. 맨 위에 ‘{n}/{n} {n}:{n} 반영본’이 보이면 최신이에요.": "Published. Members see it in {n}–{n} min, at most {n} min. ‘Published {n}/{n} {n}:{n}’ at the top means it's current.", "‘거래 금액’ 열을 찾지 못했어요.": "Couldn't find the ‘Amount’ column.", "‘거래 일시’ 열을 찾지 못했어요. 토스 거래내역서 엑셀인지 확인해주세요.": "Couldn't find the ‘Date’ column. Check that it's a Toss statement Excel file.", "관리자 비밀번호를 바꿨어요. 공동 관리자에게만 알려주세요.": "Admin password changed. Share it with officers only.", "내보내기를 취소했거나 하지 못했어요.": "Export was cancelled or failed.", "링크에 반영하는 중…": "Publishing…", "반영하지 못했어요.": "Couldn't publish.", "이 계정은 보기만 할 수 있어요. 수정하려면 장부 주인에게 편집 권한을 받아야 해요.": "This account can only view. Ask the owner for edit access.", "이 브라우저에 저장하지 못했어요. 백업 파일을 꼭 저장해 두세요.": "Couldn't save in this browser. Please save a backup file.", "이 화면에서는 파일 저장이 안 돼요.": "Saving files isn't available here.", "장부를 아직 불러오지 못했어요. 인터넷 연결을 확인해주세요.": "Still loading the ledger. Check your connection.", "저장 공간이 가득 찼어요. 오래된 거래를 정리한 뒤 다시 해주세요.": "Storage is full. Remove old transactions and try again.", "지금은 장부에 저장할 수 없어서 불러올 수 없어요.": "Can't import right now because the ledger can't be saved.", "처음 한 번만, 설정 탭에서 GitHub 토큰을 넣어주세요.": "One-time setup: add a GitHub token in Settings.", "최신 장부 파일을 저장했어요. 이 파일을 단톡방에 올리면 팀원은 보기만 되고, 관리자는 이 파일을 열어서 비밀번호로 이어서 관리하면 돼요.": "Saved the latest ledger file. Members can only view it; officers can open it and continue with the password.", "추가했어요.": "Added.", "토큰을 저장했어요. 이제 홈의 ‘링크에 반영’ 버튼을 쓰면 돼요.": "Token saved. Use ‘Publish’ on Home from now on.", "파일을 읽지 못했어요. 토스에서 받은 엑셀 파일이 맞는지 확인해주세요.": "Couldn't read the file. Check that it's the Excel file from Toss.", "파일을 저장하지 못했어요. 잠시 뒤 다시 해주세요.": "Couldn't save the file. Please try again.", "{n}건 저장하는 중…": "Saving {n}…", "링크에 반영": "Publish", "링크 반영용 GitHub 토큰": "GitHub token for publishing", "토큰 저장": "Save token", "토큰": "Token", "저장돼 있어요.": "Saved.", "처음 한 번만 넣으면 돼요. 이 기기 브라우저에만 저장되고, 장부 파일에는 들어가지 않아요.": "Enter it once. It's stored only in this browser, never in the ledger file.", "장부를 보려면 claude.ai에 로그인해야 해요.": "Sign in to claude.ai to view the ledger.", "데모 · 이름 가림": "Demo · member names anonymized", "맞아요": "Correct", "추정": "Estimate", "모두 냈어요": "Everyone has paid", "아직 안 낸 사람 (마감 {n}일)": "Not yet paid (due the {n}th)", "아직 지출이 없어요.": "No spending yet.", "미납 {n}명": "{n} unpaid", "전원 납부": "All paid", "아직": "Pending", "조정 납부": "Absence paid", "조정 미납": "Absence unpaid", "조정 아직": "Absence pending", "없어요.": "None.", "{n}개월": "{n} mo", "링크에 반영했어요. 영문 데모(이름 가림)도 같이 업데이트했어요. 보통 {n}~{n}분, 늦으면 {n}분 안에 바뀌어요.": "Published. The English demo (names anonymized) was updated too. Usually {n}–{n} min, at most {n} min.", "링크에 반영했어요. 데모는 업데이트하지 못했어요. 다시 눌러주세요. 보통 {n}~{n}분, 늦으면 {n}분 안에 바뀌어요.": "Published, but the demo couldn't be updated. Please tap again. Usually {n}–{n} min, at most {n} min.", "결장 납부": "Absent · paid", "결장 미납": "Absent · unpaid", "결장 아직": "Absent · pending", "{m} 결장": "{m} absent", "{m} 결장 ✕": "{m} absent ✕", "+ 결장": "+ Absence", "결장 등록": "Add absence", "결장 취소": "Remove absence", "{m} 가입": "Joined {m}", "{a} 납부 · 낼 돈 {a}. 누르면 결장({a}) 켜고 끄기": "Paid {a} · due {a}. Tap to toggle absence ({a})", "회칙 제{n}조에 따라 매월 {n}일까지 {a}이에요. {n}일 이후에 낸 돈은 다음 달 회비로 세요. 칸을 누르면 그달을": "Per Art. {n}, dues are due by the {n}th each month ({a}). Payments after the {n}th count toward next month. Tap a cell to set that month to", "결장({a} 제{n}조)": "absence ({a}, Art. {n})", "휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요(제{n}조). 가입 월 전은 미납·징계로 세지 않아요.": "Inactive members aren't counted as unpaid. Set the join month to the month of their first dues (Art. {n}). Months before joining don't count as unpaid.", "한 달 빠지는 회원은 ‘+ 결장’에서 그달을 고르면 회비가 {a}으로 바뀌어요(제{n}조).": "For a member sitting out a month, pick it under ‘+ Absence’ and their dues drop to {a} (Art. {n}).", "휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요(제{n}조). 가입 월 전은 미납·징계로 세지 않아요. 한 달 빠지는 회원은 ‘+ 결장’에서 그달을 고르면 회비가 {a}으로 바뀌어요(제{n}조).": "Inactive members aren't counted as unpaid. Set the join month to the month of their first dues (Art. {n}). Months before joining don't count as unpaid. For a member sitting out a month, pick it under ‘+ Absence’ and their dues drop to {a} (Art. {n}).", "링크에 반영하는 중…": "Publishing…", "잠시 뒤 자동 반영": "Will publish shortly", "반영하는 중…": "Publishing…", "링크에 자동 반영했어요. 팀원 화면은 {n}~{n}분 안에 바뀌어요.": "Auto-published. Members see it within {n}–{n} min.", "반영하려면 관리자 비밀번호를 한 번만 다시 넣어주세요.": "Enter the admin password once more to publish.", "토큰 등록": "Register token", "토큰을 등록했어요. 이제 바꾸면 자동으로 링크에 반영돼요.": "Token registered. Changes now publish automatically.", "관리자 비밀번호가 맞지 않아요.": "Wrong admin password.", "엑셀 비밀번호": "Excel password", "토스 거래내역 파일이 잠겨 있어요. 토스에서 받은 파일 비밀번호를 넣어주세요. 한 번 넣으면 다음부터는 묻지 않아요.": "This Toss statement is password-protected. Enter the file password from Toss. You only need to do this once.", "비밀번호가 맞지 않아요. 다시 넣어주세요.": "Wrong password. Try again.", "열기": "Open", "파일을 여는 중…": "Opening file…", "비밀번호가 맞지 않아서 파일을 열지 못했어요.": "Wrong password, so the file could not be opened.", "잠긴 파일을 여는 도구를 불러오지 못했어요. 인터넷 연결을 확인해주세요.": "Could not load the unlock tool. Check your connection.", "등록돼 있어요.": "Registered.", "관리자 비밀번호로 들어오면 어느 기기에서든 바꾼 내용이 자동으로 링크에 반영돼요. 토큰이 만료됐을 때만 새로 넣으면 돼요.": "Sign in with the admin password on any device and changes publish automatically. Re-enter the token only when it expires.", "딱 한 번만 넣으면 돼요. 관리자 비밀번호로 잠가서 장부에 넣어두고, 그 뒤로는 비밀번호만 있으면 어느 기기에서든 자동으로 반영돼요.": "Enter it once. It is locked with the admin password and stored in the ledger, so any admin device publishes automatically.", "github_pat_로 시작": "starts with github_pat_", "지각비": "Late fee", "통장 이자": "Interest", "카드 캐시백": "Card cashback", "카드 캐시백 취소": "Card cashback reversal", "한 달 지출 {a} ÷ 회원 {n}명": "Monthly spending {a} ÷ {n} members", "모두 낸다고 볼 때": "if everyone pays", "{m} 기준 {n}%": "{m}: {n}%", "최근 {n}개월 평균 {n}%": "Last {n}-month avg {n}%", "이름·메모 검색": "Search name or memo", "전체 분류": "All categories", "전체 기간": "All months", "분류로 보기": "Filter by category", "{n}건": "{n} items", "{n}건 · 합계": "{n} items · total", "이전 거래 더 보기 · {n}개월 {n}건": "Show older · {n} months, {n} items", "‘{x}’ 검색": "search", "회원별 회비": "Dues by member", "납부": "Paid", "미납": "Unpaid", "일부": "Partial", "마감 전": "Not due yet", "결장": "Absent", "결": "A", "연속 미납": "Unpaid streak", "{n}개월 · 징계": "{n} mo · review", "활동 {n}명": "{n} active", "활동 {n}명 · 휴면 {n}명": "{n} active · {n} inactive", "연체료 · 벌금": "Late fees · fines", "{m}분부터": "from {m}", "휴면": "Inactive", "매월 {n}일까지 {a}(제{n}조) · {n}일 이후 입금은 다음 달 회비 · {n}개월 넘게 미납이면 징계 검토(제{n}조).": "Due by the {n}th each month, {a} (Art. {n}) · deposits after the {n}th count toward next month · {n}+ months unpaid triggers review (Art. {n}).", "칸을 누르면 그달을": "Tap a cell to set that month to", "결장({a} 제{n}조)": "absence ({a}, Art. {n})", "으로 바꾸거나 되돌려요.": "or undo it.", "{n}개월 뒤 예상 잔액 · 기본": "Expected balance in {n} months · base", "한 달 평균 {a}": "Monthly avg {a}", "가장 낮을 때 {a}": "Lowest {a}", "예측에 쓴 가정": "Forecast assumptions", "눌러서 고치기": "Tap to edit", "눌러서 보기": "Tap to view", "활동 회원": "Active members", "월 회비": "Monthly dues", "한 달 시합": "Games per month", "1회 구장비": "Pitch fee per game", "물·기타 (월)": "Water & other (mo)", "일회성 (월 평균)": "One-off (mo avg)", "목표 예비비": "Target reserve", "회비·징수율에 따라 {n}개월 뒤 잔액": "Balance in {n} months by dues & collection rate", "줄은 징수율, 칸은 1인 회비예요. 진한 칸이 지금 상황이에요.": "Rows are collection rates, columns are dues per person. The shaded cell is today.", "징수율": "Collection", "주별 현금흐름": "Weekly cash flow", "{n}주 · 기본": "{n} weeks · base", "회비 징수율": "Collection rate", "마감 오늘": "Due today", "마감 D-{n}": "Due in {n}d", "{n}일까지 {n}명 남았어요": "By the {n}th: {n} still to pay", "아직 안 낸 사람 보기": "Show who hasn't paid", "미납 {n}명": "{n} unpaid", "{m}보다": "vs {m}", "이번 달 진행 중": "month in progress", "통장 기록 평균 {n}회 · 개인 돈으로 낸 시합은 빼고 세요": "Bank average {n} · leave out games paid personally", "연체료·벌금으로 들어온 돈": "Late fees & fines received:", "한 달 평균 +{a}": "Monthly avg +{a}", "한 달 평균 −{a}": "Monthly avg −{a}", "줄은 징수율, 칸은 {n}인 회비예요. 진한 칸이 지금 상황이에요.": "Rows are collection rates, columns are dues per person. The shaded cell is today.", "확인이 필요해요": "need a check", "메모 없는 거래를 추정해서 분류했어요. 눌러서 확인하기 →": "Transactions without memos were auto-categorized. Tap to review →", "칸을 누르면 그달을": "Tap a cell to set that month to", "Other": "Other"};
 const SNAP=window.__SNAP||null; // 공유용 파일: 데이터가 파일 안에 들어 있고, 보기만 돼요
 const today=()=>SNAP?new Date(SNAP.at):new Date();
 const isPersonName=n=>!!n&&(/^Player \d+$/.test(n)||!/\d|회비|입금|송금|환불|유니폼|구장|주장|\(|주식회사|\(주\)|dues/i.test(n)); // ‘10월회비’ 같은 적요는 사람이 아니에요
@@ -511,7 +583,20 @@ function setTab(){ const h=(location.hash||"#overview").slice(1); const ok=TABS.
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 function killCharts(){charts.forEach(c=>c.destroy());charts=[]}
 
-function render(){ renderInner(); if(EN){ trTree(document.body); charts.forEach(trChart); document.documentElement.lang="en"; } }
+function countUp(){ // 큰 숫자가 처음 보일 때 살짝 올라가는 효과
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  state.counted=state.counted||new Set();
+  document.querySelectorAll("[data-count]").forEach(el=>{ const to=Number(el.dataset.count); const key=location.hash+"|"+to; if(!isFinite(to)||state.counted.has(key)) return; state.counted.add(key);
+    const fmt=won, t0=performance.now(), from=Math.round(to*0.82), dur=650;
+    const step=t=>{ const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3); el.textContent=fmt(Math.round(from+(to-from)*e)); if(k<1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); });
+}
+function glueTails(root){ // 마지막 두 단어를 붙여서 한 단어만 다음 줄로 떨어지지 않게
+  (root||document).querySelectorAll(root&&root!==document?"p,.note,.sub,.label,.memo,h2,.small":"#view p,#view .note,#view .sub,#view .label,#view .memo,#view .banner,#view h2,#view .fcmsg,#view .small,#view label.f>span.note,#msg").forEach(el=>{
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT); let last=null,n; while(n=w.nextNode()) if(n.nodeValue.trim()) last=n;
+    if(!last) return; const v=last.nodeValue; const m=v.match(/^(.*\S) (\S{1,8}\s*)$/s); if(m) last.nodeValue=m[1]+"\u00a0"+m[2]; });
+}
+function render(){ renderInner(); try{ const cr=document.querySelector(".crest"); if(cr) document.documentElement.style.setProperty("--crestH",(getComputedStyle(cr).position==="sticky"?cr.offsetHeight:0)+"px"); }catch(_){} if(EN){ trTree(document.body); charts.forEach(trChart); document.documentElement.lang="en"; }  try{ glueTails(document); }catch(_){} try{ countUp(); }catch(_){} }
 function renderInner(){
   killCharts();
   const tab=setTab();
@@ -577,7 +662,7 @@ function uploadCard(rs,compact){
         <div><div class="note" style="font-weight:600;color:var(--ink);margin-bottom:4px">토스에서 받는 법</div>
         <ol class="steps"><li>토스 앱 → 토스뱅크 → 오른쪽 위 설정</li><li>은행 증명서 발급하기 → 예금 → 거래내역 확인서</li><li>회비 통장 고르고, 기간은 최근 1~2주로 선택</li><li>이메일로 받은 엑셀 파일을 여기에 올리기</li></ol></div>
         <div class="note"><b style="color:var(--ink)">메모 쓰는 법</b> · 보낼 때 메모에 <b>구장비, 물값, 장비, 회식, 대회, 벌금, 경조사</b>처럼 분류 이름을 쓰면 그대로 분류돼요.</div>
-        <p class="note" style="margin:0">2만원 입금은 메모가 없어도 회비로 들어가요. 올린 뒤에는 홈의 <b>${ON_GH?"링크에 반영":"파일 저장"}</b>을 눌러주세요.</p>
+        <p class="note" style="margin:0">2만원 입금은 메모가 없어도 회비로 들어가요. ${ON_GH?"올리면 링크에 자동으로 반영돼요.":"올린 뒤에는 홈의 <b>파일 저장</b>을 눌러주세요."}</p>
       </div>
     </div></div>`;
 }
@@ -731,15 +816,16 @@ function overview(rs){
   let sm=cur; if(!opexOf(agg[cur])) sm=addM(cur,-1);
   const spend=Object.entries(agg[sm]||{}).filter(([k,v])=>OPEX.has(k)&&v<0).map(([k,v])=>[k,-v]).sort((a,b)=>b[1]-a[1]);
   const spendTot=spend.reduce((s,[,v])=>s+v,0); const spendMax=spend[0]?.[1]||1;
+  const prevTot=Object.entries(agg[addM(sm,-1)]||{}).filter(([k,v])=>OPEX.has(k)&&v<0).reduce((s,[,v])=>s-v,0);
   let run=c.startBalance; const balAt={}; for(const m of ms){run+=Object.values(agg[m]||{}).reduce((s,v)=>s+v,0); balAt[m]=run;}
   $("#view").innerHTML=`
   <div class="dash">
     <div class="card hero">
       <div class="label">지금 통장에 있는 돈</div>
-      <div class="big">${won(bal)}</div>
+      <div class="big num" data-count="${bal}">${won(bal)}</div>
       <div class="chips">
         ${recon===null?"":recon?'<span class="chip in">토스 잔액과 일치</span>':`<span class="chip bad">토스 잔액과 ${won(tossLast.bal-tossSum)} 차이</span>`}
-        <span class="chip ${curNet<0?"out":"in"}">${mLabel(cur).replace(/^\d+년 /,"")} ${wonS(curNet)}</span>
+        <span class="chip ${curNet<0?"out":"in"}">${mLabel(cur).replace(/^\d+년 /,"")} ${curNet<0?"▼":"▲"} ${won(Math.abs(curNet))}</span>
       </div>
       ${!editable()?"":`<div class="quick">
         <button type="button" id="qUp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>내역서 올리기</button>
@@ -750,7 +836,9 @@ function overview(rs){
     <div class="card">
       <div class="rowhead"><h2>${mLabel(cur).replace(/^\d+년 /,"")} 회비</h2><span class="num strong">${pc}<span class="muted"> / ${act.length}명</span></span></div>
       <div class="progress" role="img" aria-label="회비 납부 ${pct}%"><div style="width:${pct}%"></div></div>
-      ${unpaid.length?`<div class="chips" style="margin-top:12px"><span class="muted small">${before?`아직 안 낸 사람 (마감 ${c.dueDay}일)`:"미납"}</span>${unpaid.map(n=>`<span class="chip ${before?"warn":"bad"}">${esc(n)}</span>`).join("")}</div>`:'<p class="small ok" style="margin:12px 0 0">모두 냈어요</p>'}
+      ${!unpaid.length?'<p class="small ok" style="margin:12px 0 0">모두 냈어요</p>':before?`<div class="duehint"><span class="chip warn">마감 ${c.dueDay-today().getDate()===0?"오늘":"D-"+(c.dueDay-today().getDate())}</span><span class="small muted">${c.dueDay}일까지 ${unpaid.length}명 남았어요</span></div>
+        <details class="mini"><summary>아직 안 낸 사람 보기</summary><div class="chips" style="margin-top:8px">${unpaid.map(n=>`<span class="chip mute">${esc(n)}</span>`).join("")}</div></details>`:
+        `<div class="chips" style="margin-top:12px"><span class="muted small">미납 ${unpaid.length}명</span>${unpaid.map(n=>`<span class="chip bad">${esc(n)}</span>`).join("")}</div>`}
     </div>
     <div class="card span2">
       <div class="rowhead"><h2>주별 잔액</h2><span class="small muted">점선은 앞으로 13주 예상</span></div>
@@ -758,6 +846,7 @@ function overview(rs){
     </div>
     <div class="card">
       <div class="rowhead"><h2>${mLabel(sm).replace(/^\d+년 /,"")} 지출</h2><span class="num strong">${won(spendTot)}</span></div>
+      ${prevTot?`<p class="small muted" style="margin:-4px 0 10px">${mLabel(addM(sm,-1)).replace(/^\d+년 /,"")}보다 <span class="${spendTot>prevTot?"neg":"ok"}">${spendTot>prevTot?"▲":"▼"} ${won(Math.abs(spendTot-prevTot))}</span>${sm===cur?" · 이번 달 진행 중":""}</p>`:""}
       ${spend.length?`<div class="bars">${spend.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${(v/spendMax*100).toFixed(1)}%"></div></div><span class="num">${won(v)}</span></div>`).join("")}</div>`:'<p class="small muted">아직 지출이 없어요.</p>'}
     </div>
     <div class="card">
@@ -800,7 +889,7 @@ function ledger(rs){
   if(state.month!=="all") list=list.filter(r=>r._m===state.month);
   const sum=list.reduce((s,r)=>s+r.amt,0);
   const nCheck=rs.filter(r=>r._check).length;
-  $("#view").innerHTML=`${uploadCard(rs,false)}
+  $("#view").innerHTML=`${uploadCard(rs,true)}
   ${!editable()?"":`<details class="card" style="margin-bottom:14px" ${state.openCash?"open":""}><summary style="cursor:pointer"><h2 style="display:inline">현금 거래 직접 입력</h2> <span class="note">눌러서 열기</span></summary><div style="margin-top:12px">
     <form class="form" id="addForm">
       <label class="f" for="fDate">날짜<input type="date" id="fDate" required value="${new Date(Date.now()+9*36e5).toISOString().slice(0,10)}"></label>
@@ -811,33 +900,53 @@ function ledger(rs){
       <label class="f" for="fMemo">메모<input id="fMemo" placeholder="선택"></label>
       <button class="primary" type="submit">추가</button>
     </form><p class="note" style="margin:8px 0 0">통장을 거치지 않은 현금 거래를 적을 때 쓰세요. 통장 거래는 토스 엑셀로 불러오면 자동으로 들어와요.</p></div></details>`}
-  <div class="toolbar">
-    <label class="f" for="flt">보기<select id="flt">
-      <option value="all">전체</option><option value="check" ${state.filter==="check"?"selected":""}>확인 필요 (${nCheck})</option>
-      ${CATS_ALL.map(x=>`<option ${state.filter===x?"selected":""}>${x}</option>`).join("")}</select></label>
-    <label class="f" for="fm">월<select id="fm"><option value="all">전체</option>${ms.map(m=>`<option value="${m}" ${state.month===m?"selected":""}>${mLabel(m)}</option>`).join("")}</select></label>
-    <span class="note" style="margin-left:auto">${list.length}건 · 합계 <b class="num">${wonS(sum)}</b></span>
+  <div class="ledbar">
+    <input type="search" id="ledQ" class="ledq" placeholder="이름·메모 검색" value="${esc(state.q||"")}" aria-label="이름·메모 검색" autocomplete="off">
+    <div class="ledsel"><select id="flt" aria-label="분류로 보기">
+      <option value="all">전체 분류</option><option value="check" ${state.filter==="check"?"selected":""}>확인 필요 (${nCheck})</option>
+      ${CATS_ALL.map(x=>`<option ${state.filter===x?"selected":""}>${x}</option>`).join("")}</select>
+    <select id="fm" aria-label="월"><option value="all">전체 기간</option>${ms.map(m=>`<option value="${m}" ${state.month===m?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
   </div>
-  <div class="card" style="padding:0"><div class="scroll"><table class="list">
-    <thead><tr><th>날짜</th><th>내용</th><th class="r">금액</th><th>분류</th><th>회비 월</th><th class="r">잔액</th><th></th></tr></thead>
-    <tbody>${list.map(r=>`<tr>
-      <td class="num c-date">${r.t.slice(5,10).replace("-",".")} <span class="memo">${r.t.slice(11,16)}</span></td>
-      <td class="c-name">${esc(r.name)}${r.memo?`<div class="memo">${esc(r.memo)}</div>`:""}${r.src==="manual"?' <span class="chip mute">직접 입력</span>':""}</td>
-      <td class="r num c-amt ${r.amt<0?"neg":"ok"}">${wonS(r.amt)}</td>
-      <td class="c-cat">${catSelect(r)}${r._guess?` <span class="chip warn">추정 · ${esc(r._guess.conf||"")}</span>${!editable()?"":` <button class="small" data-ok="${esc(r.id)}" type="button">맞아요</button>`}<div class="memo">${esc(r._guess.why||"")}</div>`:r._check?' <span class="chip warn">확인</span>':""}</td>
-      <td class="c-month">${r._cat==="회비"?monthSelect(r):""}</td>
-      <td class="r num memo c-bal">${r.bal!=null?won(r.bal):""}</td>
-      <td class="c-del">${r.src==="manual"&&editable()?`<button class="small danger" data-del="${esc(r.id)}" type="button">삭제</button>`:""}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">해당하는 거래가 없어요.</td></tr>`}</tbody></table></div></div>`;
+  <div id="ledList"></div>`;
   bindDrop();
-  $("#flt").onchange=e=>{state.filter=e.target.value;render()};
-  $("#fm").onchange=e=>{state.month=e.target.value;render()};
+  $("#flt").onchange=e=>{state.filter=e.target.value;state.ledAll=false;render()};
+  $("#fm").onchange=e=>{state.month=e.target.value;state.ledAll=false;render()};
+  const q=$("#ledQ"); let comp=false;
+  q.addEventListener("compositionstart",()=>comp=true);
+  q.addEventListener("compositionend",()=>{comp=false; state.q=q.value; ledgerList(list);});
+  q.addEventListener("input",e=>{ if(comp||e.isComposing) return; state.q=q.value; ledgerList(list); });
+  ledgerList(list);
   const f=$("#addForm"); if(f) f.onsubmit=async e=>{e.preventDefault();
     const amt=Math.abs(Number($("#fAmt").value))*Number($("#fDir").value); const date=$("#fDate").value;
     const now=new Date(); const iso=`${date}T${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")}`;
     const d={t:iso,name:$("#fName").value.trim(),type:"직접 입력",amt,src:"manual"}; const cat=$("#fCat").value; if(cat)d.cat=cat; const memo=$("#fMemo").value.trim(); if(memo)d.memo=memo;
     try{ await saveTx("m"+Date.now().toString(36),d); say("추가했어요."); }catch(_){}
   };
-  bindRowControls();
+}
+function ledgerList(list){
+  const box=$("#ledList"); if(!box) return;
+  const q=(state.q||"").trim().toLowerCase();
+  if(q) list=list.filter(r=>[r.name,r.memo,payer(r),r._cat].some(v=>String(v||"").toLowerCase().includes(q)));
+  const groups=[]; for(const r of list){ const g=groups[groups.length-1]; if(g&&g.m===r._m) g.rows.push(r); else groups.push({m:r._m,rows:[r]}); }
+  const LIMIT=2, showAll=state.ledAll||q||state.month!=="all"||state.filter!=="all";
+  const vis=showAll?groups:groups.slice(0,LIMIT);
+  const row=r=>`<tr>
+      <td class="num c-date">${r.t.slice(5,10).replace("-",".")} <span class="memo">${r.t.slice(11,16)}</span></td>
+      <td class="c-name">${esc(r.name)}${r.memo?`<div class="memo">${esc(r.memo)}</div>`:""}${r.src==="manual"?' <span class="chip mute">직접 입력</span>':""}</td>
+      <td class="r num c-amt ${r.amt<0?"neg":"ok"}">${wonS(r.amt)}</td>
+      <td class="c-cat">${catSelect(r)}${r._guess?` <span class="chip warn">추정 · ${esc(r._guess.conf||"")}</span>${!editable()?"":` <button class="small" data-ok="${esc(r.id)}" type="button">맞아요</button>`}<div class="memo">${esc(r._guess.why||"")}</div>`:r._check?' <span class="chip warn">확인</span>':""}</td>
+      <td class="c-month">${r._cat==="회비"&&(editable()||dueMonth(r)!==r._m)?monthSelect(r):""}</td>
+      <td class="r num memo c-bal">${r.bal!=null?won(r.bal):""}</td>
+      <td class="c-del">${r.src==="manual"&&editable()?`<button class="small danger" data-del="${esc(r.id)}" type="button">삭제</button>`:""}</td></tr>`;
+  const head=g=>{ const inn=g.rows.filter(r=>r.amt>0).reduce((s,r)=>s+r.amt,0), out=g.rows.filter(r=>r.amt<0).reduce((s,r)=>s+r.amt,0);
+    return `<div class="mhead"><span class="mh-m">${mLabel(g.m)}</span><span class="mh-s">${inn?`<span class="ok num">${wonS(inn)}</span>`:""}${out?`<span class="neg num">${wonS(out)}</span>`:""}<span class="mh-n">${g.rows.length}건</span></span></div>`; };
+  const total=list.reduce((s,r)=>s+r.amt,0);
+  box.innerHTML=`<p class="note ledsum">${list.length}건 · 합계 <b class="num">${wonS(total)}</b>${q?` · ‘${esc(state.q)}’ 검색`:""}</p>
+  <div class="card ledcard" style="padding:0">${vis.map((g,i)=>`<section class="lgroup">${head(g)}<div class="ledwrap"><table class="list">${i===0?`<thead><tr><th>날짜</th><th>내용</th><th class="r">금액</th><th>분류</th><th>회비 월</th><th class="r">잔액</th><th></th></tr></thead>`:""}
+    <tbody>${g.rows.map(row).join("")}</tbody></table></div></section>`).join("")||`<div class="empty">해당하는 거래가 없어요.</div>`}
+    ${vis.length<groups.length?`<button type="button" class="moreb" id="ledMore">이전 거래 더 보기 · ${groups.length-vis.length}개월 ${groups.slice(LIMIT).reduce((s,g)=>s+g.rows.length,0)}건</button>`:""}</div>`;
+  const mb=$("#ledMore"); if(mb) mb.onclick=()=>{state.ledAll=true; ledgerList(list); trTree(box);};
+  bindRowControls(); if(EN) trTree(box); try{ glueTails(box); }catch(_){}
 }
 function monthSelect(r){ const dm=dueMonth(r); if(!editable()) return `<span class="chip mute">${esc(mLabel(dm))}</span>`; const opts=[-2,-1,0,1,2].map(n=>addM(ym(dt(r)),n)); if(!opts.includes(dm))opts.push(dm);
   return `<select class="cat" data-id="${esc(r.id)}" data-k="month" ${!editable()?"disabled":""} aria-label="회비 월">${opts.map(m=>`<option value="${m}" ${m===dm?"selected":""}>${mLabel(m)}</option>`).join("")}</select>`; }
@@ -861,33 +970,39 @@ function dues(rs){
     const cells=ms.map(k=>{ const v=paidAmt(mx,m.name,k); const since=m.since||c.startMonth; const need=req(m.name,k); const adj=need!==c.dues;
       if(k<since||(m.active===false&&!v)) return `<td><span class="cell na">–</span></td>`;
       let cls,txt;
-      if(v>=need){cls="paid";txt=adj?"결장 납부":"납부"}
+      const ICK='<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 8.4l2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const IX='<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+      if(v>=need){cls="paid"+(adj?" adj":"");txt=adj?`<span class="ab">결장</span>`:ICK}
       else if(v>0){cls="part";txt=EN?"₩"+(v/1000)+"K":(v/10000).toFixed(1).replace(".0","")+"만"}
-      else if(k===cur&&today().getDate()<=c.dueDay){cls="part";txt="아직"}
-      else {cls="miss";txt="미납"}
-      if(adj&&v<need) txt="결장 "+txt;
-      const tip=`${won(v)} 납부 · 낼 돈 ${won(need)}${adj?" (불참 조정)":""}`;
+      else if(k===cur&&today().getDate()<=c.dueDay){cls="wait";txt="·"}
+      else {cls="miss";txt=IX}
+      if(adj&&v<need) cls+=" adj";
+      const tip=`${mLabel(k)} · ${won(v)} 납부 · 낼 돈 ${won(need)}${adj?" (결장)":""}`;
       return ro?`<td><span class="cell ${cls}" title="${tip}">${txt}</span></td>`:
-        `<td><button class="cell ${cls}" style="border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600" data-adj="${esc(m.name+"|"+k)}" title="${tip}. 누르면 결장(${won(c.adjustAmt)}) 켜고 끄기" type="button">${txt}</button></td>`; }).join("");
-    return `<tr><td><b>${esc(m.name)}</b>${m.active===false?' <span class="chip mute">휴면</span>':""}</td>${cells}<td>${m.active===false?'<span class="chip mute">휴면</span>':st>=3?`<span class="chip bad">${st}개월 · 징계 검토</span>`:st?`<span class="chip warn">${st}개월</span>`:'<span class="chip in">없음</span>'}</td></tr>`; }).join("");
+        `<td><button class="cell ${cls}" data-adj="${esc(m.name+"|"+k)}" title="${tip}. 누르면 결장(${won(c.adjustAmt)}) 켜고 끄기" type="button">${txt}</button></td>`; }).join("");
+    return `<tr class="${m.active===false?"dorm":""}"><td><b>${esc(m.name)}</b>${m.active===false?'<span class="dz">휴면</span>':""}</td>${cells}<td class="stk">${m.active===false?'<span class="muted">–</span>':st>=3?`<span class="chip bad">${st}개월 · 징계</span>`:st?`<span class="chip warn">${st}개월</span>`:'<span class="muted">–</span>'}</td></tr>`; }).join("");
+  const MONS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const mHead=(k,i)=>{ const [y,mo]=k.split("-"); const yr=(i===0||mo==="01")?`<small>${y.slice(2)}${EN?"":"년"}</small>`:"<small>&nbsp;</small>"; return `<th class="mh" title="${mLabel(k)}">${yr}${EN?MONS[+mo-1]:+mo+"월"}</th>`; };
+  const act=mem.filter(m=>m.active!==false), paidNow=paidCount(mx,cur), dorm=mem.length-act.length;
   const lateByName={}; for(const x of L.list){(lateByName[x.name]??=[]).push(x)}
   const lateRows=Object.entries(lateByName).map(([n,xs])=>{const owed=xs.reduce((s,x)=>s+x.fee,0); const paid=L.paidFees[n]||0;
     return `<tr><td><b>${esc(n)}</b></td><td>${xs.map(x=>`${mLabel(x.m)} ${x.paid?`${x.paidAt.slice(5,10).replace("-","/")} 납부`:"미납"} · ${x.weeks}주`).join("<br>")}</td><td class="r num">${won(owed)}</td></tr>`}).join("");
   $("#view").innerHTML=`
-  <div class="card"><h2>회원별 회비 납부 현황</h2>
-    <p class="note" style="margin-top:-4px">회칙 제4조에 따라 매월 ${c.dueDay}일까지 ${won(c.dues)}이에요. 25일 이후에 낸 돈은 다음 달 회비로 세요.${ro?"":` 칸을 누르면 그달을 <b>결장(${won(c.adjustAmt)}, 제5조)</b>으로 바꾸거나 되돌릴 수 있어요.`} 3개월 넘게 계속 미납이면 ‘징계 검토’로 표시돼요(제9조).</p>
-    <div class="scroll"><table class="dues"><thead><tr><th>이름</th>${ms.map(k=>`<th>${mLabel(k)}</th>`).join("")}<th>연속 미납</th></tr></thead><tbody>${rowsH}</tbody></table></div></div>
-  <div class="card" style="margin-top:14px"><h2>회칙상 연체료 (${mLabel(c.lateFrom)}분부터)</h2>
+  <div class="card"><div class="rowhead"><h2>회원별 회비</h2><span class="strong num">${paidNow}<span class="muted"> / ${act.length}명</span></span></div>
+    <div class="legend"><span><i class="cell paid">${'<svg viewBox="0 0 16 16" width="11" height="11"><path d="M3.5 8.4l2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</i>납부</span><span><i class="cell miss">${'<svg viewBox="0 0 16 16" width="9" height="9"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'}</i>미납</span><span><i class="cell part">1만</i>일부</span><span><i class="cell wait">·</i>마감 전</span><span><i class="cell paid adj"><span class="ab">결</span></i>결장</span></div>
+    <div class="scroll"><table class="dues"><thead><tr><th class="nm">이름</th>${ms.map(mHead).join("")}<th class="stk">연속 미납</th></tr></thead><tbody>${rowsH}</tbody></table></div>
+    <p class="note" style="margin:10px 0 0">매월 ${c.dueDay}일까지 ${won(c.dues)}(제4조) · 25일 이후 입금은 다음 달 회비 · 3개월 넘게 미납이면 징계 검토(제9조).${ro?"":`<span> 칸을 누르면 그달을 <b>결장(${won(c.adjustAmt)}, 제5조)</b>으로 바꾸거나 되돌려요.</span>`}</p></div>
+  <div class="card" style="margin-top:14px"><h2>연체료 · 벌금 <span class="note" style="font-family:var(--body);font-weight:500">${mLabel(c.lateFrom)}분부터</span></h2>
     <p class="note" style="margin-top:-4px">${c.dueDay}일이 지나면 1주마다 ${won(c.lateFee)}이에요(제4조). 회비보다 더 낸 금액과 ‘연체료/벌금’으로 분류한 입금은 연체료나 벌금을 낸 것으로 세요.</p>
     ${lateRows?`<table><thead><tr><th>이름</th><th>연체</th><th class="r">회칙상 연체료</th></tr></thead><tbody>${lateRows}</tbody></table>`:'<p class="note">아직 연체된 회비가 없어요.</p>'}
-    ${Object.keys(L.paidFees).length?`<p class="note" style="margin-top:10px">연체료·벌금으로 들어온 돈: ${Object.entries(L.paidFees).map(([n,v])=>`${esc(n)} ${won(v)}`).join(", ")}</p>`:""}</div>
+    ${Object.keys(L.paidFees).length?`<p class="note" style="margin-top:10px"><span>연체료·벌금으로 들어온 돈</span> ${Object.entries(L.paidFees).map(([n,v])=>`${esc(n)} ${won(v)}`).join(", ")}</p>`:""}</div>
   ${mx.unknown.length?`<div class="card" style="margin-top:14px"><h2>명단에 없는 이름으로 들어온 회비 ${mx.unknown.length}건</h2>
     <p class="note" style="margin-top:-4px">적요가 이름이 아닌 입금(예: ‘10월회비’)은 누가 냈는지 골라주세요. 그 회원의 납부로 들어가요.</p>
     <div class="scroll"><table><tbody>${mx.unknown.map(r=>`<tr><td class="num">${r.t.slice(0,10)}</td><td>${esc(r.name)}</td><td class="r num ok">${won(r.amt)}</td>
       <td><select class="cat" data-id="${esc(r.id)}" data-k="payer" ${ro?"disabled":""} aria-label="낸 사람"><option value="">낸 사람 고르기</option>${mem.map(m=>`<option>${esc(m.name)}</option>`).join("")}</select></td>
       <td>${ro||!isPersonName(baseName(r.name))?"":`<button class="small" data-addmem="${esc(baseName(r.name))}" type="button">‘${esc(baseName(r.name))}’ 회원으로 추가</button>`}</td></tr>`).join("")}</tbody></table></div></div>`:""}
-  <div class="card" style="margin-top:14px"><h2>회원 명단</h2>
-    <div class="toolbar">${ro?"":`<form class="form" id="memForm"><label class="f" for="mName">이름<input id="mName" required></label><label class="f" for="mSince">가입 월<input type="month" id="mSince" value="${cur}"></label><button class="primary" type="submit">추가</button></form>`}</div>
+  <details class="card memcard" style="margin-top:14px" ${state.memOpen?"open":""}><summary><h2>회원 명단</h2><span class="note">활동 ${act.length}명${dorm?` · 휴면 ${dorm}명`:""}</span><svg class="chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+    <div class="toolbar" style="margin-top:12px">${ro?"":`<form class="form" id="memForm"><label class="f" for="mName">이름<input id="mName" required></label><label class="f" for="mSince">가입 월<input type="month" id="mSince" value="${cur}"></label><button class="primary" type="submit">추가</button></form>`}</div>
     <div class="memlist">${mem.map((m,i)=>{ const since=m.since||c.startMonth;
       const abs=Object.keys(c.adjust||{}).filter(k=>k.startsWith(m.name+"|")).map(k=>k.split("|")[1]).filter(k=>k>=cur).sort();
       const absChips=abs.map(k=>ro?`<span class="chip warn">${mLabel(k)} 결장</span>`:`<button class="chip warn chipbtn" data-unabs="${esc(m.name+"|"+k)}" type="button" title="결장 취소">${mLabel(k)} 결장 ✕</button>`).join("");
@@ -895,8 +1010,9 @@ function dues(rs){
       return `<div class="memrow"><span class="memname">${esc(m.name)}</span><span class="chip ${m.active===false?"mute":"in"}">${m.active===false?"휴면":"활동"}</span>
       ${ro?"":`<span class="memact"><button class="small" data-toggle="${i}" type="button">${m.active===false?"활동으로":"휴면으로"}</button><button class="small danger" data-rm="${i}" type="button">빼기</button></span>`}
       <div class="memsub">${ro?(since>c.startMonth?`<span class="chip mute">${mLabel(since)} 가입</span>`:""):`<label class="memsince">가입 월<input type="month" data-since="${i}" value="${since}"></label>${m.active===false?"":`<select class="cat" data-abs="${esc(m.name)}" aria-label="결장 등록"><option value="">+ 결장</option>${opts}</select>`}`}${absChips}</div></div>`; }).join("")}</div>
-    <p class="note">휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요(제3조). 가입 월 전은 미납·징계로 세지 않아요.${ro?"":` 한 달 빠지는 회원은 ‘+ 결장’에서 그달을 고르면 회비가 ${won(c.adjustAmt)}으로 바뀌어요(제5조).`}</p></div>`;
+    <p class="note">휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요(제3조). 가입 월 전은 미납·징계로 세지 않아요.${ro?"":` 한 달 빠지는 회원은 ‘+ 결장’에서 그달을 고르면 회비가 ${won(c.adjustAmt)}으로 바뀌어요(제5조).`}</p></details>`;
   bindRowControls();
+  const mc=document.querySelector(".memcard"); if(mc) mc.ontoggle=()=>{state.memOpen=mc.open};
   document.querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>{const k=b.dataset.adj; const a=Object.assign({},cfg().adjust||{}); if(a[k]) delete a[k]; else a[k]=true; saveCfg({adjust:a})});
   document.querySelectorAll("[data-addmem]").forEach(b=>b.onclick=()=>{const n=b.dataset.addmem; if(cfg().members.some(m=>m.name===n))return; saveCfg({members:[...cfg().members,{name:n,active:true,since:cfg().startMonth}]})});
   document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{const m=cfg().members.map(x=>Object.assign({},x)); const i=+b.dataset.toggle; m[i].active=m[i].active===false; saveCfg({members:m})});
@@ -964,46 +1080,54 @@ function forecast(rs){
   const basis=`${I.auto.done.map(short).join("·")} 실적${I.auto.skipped?` (${short(I.auto.skipped)}은 중간에 시작한 달이라 뺐어요)`:""}`;
   const inp=(id,label,val,step,note,suffix="")=>`<label class="f" for="${id}">${label}<span style="display:flex;gap:6px;align-items:center"><input type="number" id="${id}" step="${step}" value="${val}" ${dis}>${suffix}</span><span class="note">${note}</span></label>`;
   $("#view").innerHTML=`
-  <div class="banner ${st.neg?"bad":res.low.st.neg?"warn":"info"}">${msg} 지금 지출을 회비만으로 맞추려면 1인당 <b>${won(breakeven)}</b>, 또는 징수율 <b>${rateBE}%</b> 이상이면 돼요.</div>
+  <div class="card hero fchero"><div class="label">${I.horizon}개월 뒤 예상 잔액 · 기본</div>
+    <div class="big num ${st.end<0?"neg":""}" data-count="${st.end}">${won(st.end)}</div>
+    <div class="chips"><span class="chip ${avgNet<0?"out":"in"}">한 달 평균 ${wonS(avgNet)}</span><span class="chip ${st.wmin.bal<I.reserve?"bad":"in"}">가장 낮을 때 ${won(st.wmin.bal)}</span></div>
+    <p class="fcmsg">${msg} 지금 지출을 회비만으로 맞추려면 1인당 <b>${won(breakeven)}</b>, 또는 징수율 <b>${rateBE}%</b> 이상이면 돼요.</p></div>
   <div class="card" style="margin-bottom:14px"><h2>주별 잔액 전망</h2><div class="chartbox" style="height:280px"><canvas id="cFc" aria-label="주별 잔액 전망 차트"></canvas></div>
       <p class="note">오늘 잔액 ${won(balanceNow(rs))}에서 출발해요. 10일 전후 회비가 들어오면 올라가고, 시합하는 일요일마다 구장비와 물값이 나가서 내려가요. 매달 첫 주에는 일회성 지출 예비가 빠져요.</p></div>
-  <div class="grid kpis">
-    ${["low","base","high"].map(k=>{const r=res[k],s=r.st;return `<div class="card kpi" style="${k==="base"?"border-color:var(--accent)":""}">
+  <div class="snap" role="list">
+    ${["base","low","high"].map(k=>{const r=res[k],s=r.st;return `<div class="card kpi scen scen-${k}" role="listitem">
       <div class="label">${SCEN[k].label}${k==="low"?" · 징수율 −15%p, 지출 +15%":k==="high"?" · 징수율 +10%p, 지출 −10%":" · 최근 실적 그대로"}</div>
       <div class="value ${s.end<0?"neg":""}">${won(s.end)}</div>
       <div class="sub">${I.horizon}개월 뒤 · 가장 낮을 때 ${won(s.wmin.bal)} (${s.wmin.end.getMonth()+1}/${s.wmin.end.getDate()} 주)<br>${s.wmin.bal<I.reserve?`<span class="neg">예비비 ${won(I.reserve)} 아래로 내려가는 주가 있어요</span>`:`예비비 ${won(I.reserve)} 이상 유지`}</div></div>`}).join("")}
-    <div class="card kpi"><div class="label">손익분기 회비</div><div class="value">${won(breakeven)}</div><div class="sub">한 달 지출 ${won(opexAvg)} ÷ 회원 ${payersAvg}명 (모두 낸다고 볼 때)</div></div>
-  </div>
-  <div class="grid" style="margin-top:14px">
-    <div class="card"><h2>가정</h2><p class="note" style="margin-top:-4px">기준: ${basis}</p><div class="grid" style="gap:12px">
+    <div class="card kpi scen" role="listitem"><div class="label">손익분기 회비</div><div class="value">${won(breakeven)}</div><div class="sub">한 달 지출 ${won(opexAvg)} ÷ 회원 ${payersAvg}명<br>모두 낸다고 볼 때</div></div>
+  </div><div class="snapdots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+  <details class="card fold" style="margin-top:14px" ${state.fcOpen?"open":""} id="fcFold"><summary><h2>예측에 쓴 가정</h2><span class="note">${editable()?"눌러서 고치기":"눌러서 보기"}</span><svg class="chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+    <p class="note" style="margin-top:10px">기준: ${basis}</p>
+    ${!editable()?`<dl class="assume">
+      <div><dt>활동 회원</dt><dd>${I.members}명</dd></div><div><dt>회비 징수율</dt><dd>${I.rate}%</dd></div>
+      <div><dt>월 회비</dt><dd>${won(c.dues)}</dd></div><div><dt>한 달 시합</dt><dd>${I.games}회</dd></div>
+      <div><dt>1회 구장비</dt><dd>${won(I.field)}</dd></div><div><dt>물·기타 (월)</dt><dd>${won(I.other)}</dd></div>
+      <div><dt>일회성 (월 평균)</dt><dd>${won(I.oneoff)}</dd></div><div><dt>목표 예비비</dt><dd>${won(I.reserve)}</dd></div></dl>`:`<div class="grid" style="gap:12px">
       ${inp("aMem","활동 회원 수",I.members,1,`명단 기준 ${I.auto.members}명`,"명")}
       ${inp("aRate","회비 징수율",I.rate,5,`${I.auto.rateMs.length>1?"최근 "+I.auto.rateMs.length+"개월 평균":mLabel(I.auto.rateMs[0]||ym(today()))+" 기준"} ${I.auto.rate}%`,"%")}
       ${inp("aDues","월 회비 (1인)",c.dues,1000,"회칙 제4조","원")}
-      ${inp("aGames","한 달 시합(구장비) 횟수",I.games,0.5,`회비통장에서 나가는 횟수. 통장 기록 평균은 ${I.auto.gamesBank}회예요(개인 돈으로 낸 건 빼요)`,"회")}
+      ${inp("aGames","한 달 시합(구장비) 횟수",I.games,0.5,`통장 기록 평균 ${I.auto.gamesBank}회 · 개인 돈으로 낸 시합은 빼고 세요`,"회")}
       ${inp("aField","1회 구장비",I.field,500,`기준 기간 결제 평균 ${won(I.auto.field)}`,"원")}
       ${inp("aOther","반복 지출 (물·기타, 월)",I.other,1000,`기준 기간 중앙값 ${won(I.auto.other)}. 장비·유니폼·대회·회식·경조사는 일회성이라 빼요`,"원")}
       ${inp("aOne","일회성 지출 (월 평균)",I.oneoff,1000,`지금까지 장비·대회·회식·경조사 ${won(I.auto.oneTot)} ÷ ${I.auto.nMonths}개월. 예정 지출을 넣은 달은 둘 중 큰 금액을 써요`,"원")}
       ${inp("aRes","목표 예비비",I.reserve,10000,"경조사(제11조)나 큰 지출 대비","원")}
       <label class="f" for="aHor">기간<select id="aHor" ${dis}>${[3,6].map(n=>`<option value="${n}" ${I.horizon===n?"selected":""}>${n}개월 (${n===3?13:26}주)</option>`).join("")}</select></label>
       ${!editable()?"":`<button type="button" id="aReset">최근 실적으로 되돌리기</button>`}
-    </div></div>
-  </div>
-  <div class="grid two" style="margin-top:14px">
-    <div class="card"><h2>예정된 일회성 지출</h2>
+    </div>`}</details>
+  <div class="grid ${!editable()&&!c.planned.length?"":"two"}" style="margin-top:14px">
+    ${!editable()&&!c.planned.length?"":`<div class="card"><h2>예정된 일회성 지출</h2>
       <p class="note" style="margin-top:-4px">대회 참가비, 새 유니폼, 연말 회식, 경조사 화환처럼 미리 아는 큰 지출을 넣으면 그달은 평균 대신 이 금액으로 계산해요.</p>
       ${!editable()?"":`<form class="form" id="planForm" style="margin-bottom:10px"><label class="f" for="pMonth">월<input type="month" id="pMonth" required value="${addM(cur,1)}"></label><label class="f" for="pLabel">내용<input id="pLabel" required placeholder="예: 겨울 대회 참가비"></label><label class="f" for="pAmt">금액<input type="number" id="pAmt" required min="1" step="1000"></label><button class="primary" type="submit">추가</button></form>`}
-      ${c.planned.length?`<table><tbody>${c.planned.map((p,i)=>`<tr><td>${mLabel(p.month)}</td><td>${esc(p.label)}</td><td class="r num neg">${won(p.amt)}</td><td>${!editable()?"":`<button class="small danger" data-prm="${i}" type="button">빼기</button>`}</td></tr>`).join("")}</tbody></table>`:'<p class="note">아직 없어요.</p>'}</div>
+      ${c.planned.length?`<table><tbody>${c.planned.map((p,i)=>`<tr><td>${mLabel(p.month)}</td><td>${esc(p.label)}</td><td class="r num neg">${won(p.amt)}</td><td>${!editable()?"":`<button class="small danger" data-prm="${i}" type="button">빼기</button>`}</td></tr>`).join("")}</tbody></table>`:'<p class="note">아직 없어요.</p>'}</div>`}
     <div class="card"><h2>예측 vs 실적</h2>
       ${V.length?`<div class="scroll"><table><thead><tr><th>월</th><th class="r">예측 순증감</th><th class="r">실제</th><th class="r">차이</th></tr></thead><tbody>${V.map(v=>`<tr><td>${short(v.m)}</td><td class="r num">${wonS(v.pNet)}</td><td class="r num">${wonS(v.aNet)}</td><td class="r num ${v.aNet-v.pNet<0?"neg":"ok"}">${wonS(v.aNet-v.pNet)}</td></tr>`).join("")}</tbody></table></div>
         <p class="note">차이가 계속 한쪽으로 나면 가정을 고쳐야 한다는 신호예요.</p>`:
         `<p class="note" style="margin:0">관리자가 이 화면을 열 때마다 다음 달 예측이 저장돼요. ${short(addM(cur,1))}이 끝나면 여기에 예측과 실제가 나란히 나와요.</p>`}</div>
   </div>
-  <div class="card" style="margin-top:14px"><h2>민감도: ${I.horizon}개월 뒤 잔액</h2>
-    <div class="scroll"><table><thead><tr><th>징수율 \\ 회비</th>${sensDues.map(d=>`<th class="r">${won(d)}</th>`).join("")}</tr></thead>
-    <tbody>${sensRate.map((r,i)=>`<tr><td>${r}%</td>${sens[i].map((v,j)=>{const on=sensDues[j]===c.dues&&Math.abs(r-I.rate)<7.5;return `<td class="r num ${v<0?"neg":""}" style="${on?"background:var(--accent-soft);font-weight:700":""}">${won(v)}</td>`}).join("")}</tr>`).join("")}</tbody></table></div></div>
-  <div class="card" style="margin-top:14px"><h2>주별 현금흐름 (기본)</h2><div class="scroll"><table>
+  <div class="card" style="margin-top:14px"><h2>회비·징수율에 따라 ${I.horizon}개월 뒤 잔액</h2>
+    <p class="note" style="margin-top:-4px">줄은 징수율, 칸은 1인 회비예요. 진한 칸이 지금 상황이에요.</p>
+    <table class="sens"><thead><tr><th>징수율</th>${sensDues.map(d=>`<th class="r">${wonK(d)}</th>`).join("")}</tr></thead>
+    <tbody>${sensRate.map((r,i)=>`<tr><td>${r}%</td>${sens[i].map((v,j)=>{const on=sensDues[j]===c.dues&&Math.abs(r-I.rate)<7.5;return `<td class="r num ${v<0?"neg":""} ${on?"on":""}">${wonK(v)}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>
+  <details class="card fold" style="margin-top:14px"><summary><h2>주별 현금흐름</h2><span class="note">${W.length}주 · 기본</span><svg class="chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="scroll" style="margin-top:10px"><table>
     <thead><tr><th>주</th><th class="r">들어올 돈</th><th class="r">나갈 돈</th><th class="r">주말 잔액</th></tr></thead>
-    <tbody>${W.map(w=>`<tr><td class="num">${w.start.getMonth()+1}/${w.start.getDate()}~${w.end.getMonth()+1}/${w.end.getDate()}<div class="memo">${esc([...new Set(w.notes)].map(trText).join(" · ")||"—")}</div></td><td class="r num ok">${w.inc?won(w.inc):"–"}</td><td class="r num neg">${w.out?won(-w.out):"–"}</td><td class="r num ${w.bal<0?"neg":""}"><b>${won(w.bal)}</b></td></tr>`).join("")}</tbody></table></div></div>
+    <tbody>${W.map(w=>`<tr><td class="num">${w.start.getMonth()+1}/${w.start.getDate()}~${w.end.getMonth()+1}/${w.end.getDate()}<div class="memo">${esc([...new Set(w.notes)].map(trText).join(" · ")||"—")}</div></td><td class="r num ok">${w.inc?won(w.inc):"–"}</td><td class="r num neg">${w.out?won(-w.out):"–"}</td><td class="r num ${w.bal<0?"neg":""}"><b>${won(w.bal)}</b></td></tr>`).join("")}</tbody></table></div></details>
   <div class="card" style="margin-top:14px"><h2>월별 합계 (기본)</h2><div class="scroll"><table>
     <thead><tr><th>월</th><th class="r">회비</th><th class="r">구장비</th><th class="r hide-sm">물·기타</th><th class="r hide-sm">일회성</th><th class="r">순증감</th><th class="r">월말 잔액</th></tr></thead>
     <tbody>${B.map(o=>`<tr><td>${short(o.m)}${o.partial?' <span class="chip mute">남은 기간</span>':""}</td><td class="r num ok">${won(o.income)}</td><td class="r num neg">${won(-o.field)}<div class="memo">${o.games}회</div></td><td class="r num neg hide-sm">${won(-o.other)}</td><td class="r num neg hide-sm">${o.plan?won(-o.plan):"–"}</td><td class="r num ${o.net<0?"neg":"ok"}">${wonS(o.net)}</td><td class="r num ${o.bal<0?"neg":""}"><b>${won(o.bal)}</b></td></tr>`).join("")}</tbody></table></div></div>`;
@@ -1013,6 +1137,9 @@ function forecast(rs){
   charts.push(new Chart($("#cFc"),{type:"line",data:{labels,datasets:[
     ds("high",css("--accent"),[3,4]), ds("base",css("--ink"),[]), ds("low",css("--out"),[3,4]),
     {label:"목표 예비비",data:labels.map(()=>I.reserve),borderColor:css("--muted"),borderDash:[1,4],pointRadius:0,borderWidth:1}]},options:op}));
+  const ff=$("#fcFold"); if(ff) ff.ontoggle=()=>{state.fcOpen=ff.open};
+  const sn=document.querySelector(".snap"), dots=[...document.querySelectorAll(".snapdots i")];
+  if(sn) sn.addEventListener("scroll",()=>{ const i=Math.round(sn.scrollLeft/(sn.firstElementChild.offsetWidth+12)); dots.forEach((d,j)=>d.classList.toggle("on",j===i)); },{passive:true});
   if(!editable()) return;
   const setFc=(k,v)=>saveCfg({fc:Object.assign({},c.fc||{},{[k]:v})});
   const num=id=>{const v=$(id).value;return v===""?null:Number(v)};
