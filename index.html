@@ -1299,7 +1299,7 @@ function versionLabel(){ if(window.__DEMO) return EN?"Demo · member names anony
   const auto=typeof pubBusy!=="undefined"&&(pubBusy||state.pubPending);
   return `${seedAt?fmtAt(seedAt)+" 반영본":"반영본 없음"}${auto?' · <span style="color:#F0D9A5">'+(pubBusy?"반영하는 중…":"잠시 뒤 자동 반영")+'</span>':pending?' · <span style="color:#F0A585">반영 안 된 변경 있음</span>':""}`; }
 /* ---------- 링크(GitHub Pages)에 바로 반영 ---------- */
-const APP_VER=20261206;
+const APP_VER=20261207;
 const ON_GH=/\.github\.io$/.test(location.hostname);
 const GH={owner:ON_GH?location.hostname.split(".")[0]:"seanbae-analyst",repo:ON_GH?(location.pathname.split("/")[1]||"hanahae-fc"):"hanahae-fc",path:"index.html"};
 const ghToken=()=>{try{return localStorage.getItem("hhfc-gh-token")||""}catch(_){return ""}};
