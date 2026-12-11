@@ -1108,7 +1108,7 @@ function officerCard(rs,ro){
   // 제안: 이번 달(없으면 지난달) 회비로 2만원보다 적게, 1만5천·1만·5천원을 낸 일반 회원
   const raw=duesMatrix(rows(),true).map, sm=act.some(o=>raw[o.m.name]?.[cur])?cur:addM(cur,-1);
   const sugg=act.filter(o=>!o.m.dues).map(o=>({...o,v:raw[o.m.name]?.[sm]?.amt||0})).filter(o=>[15000,10000,5000].includes(o.v));
-  if(ro) return offs.length?`<div class="card" style="margin-top:14px"><div class="rowhead"><h2>임원 회비</h2><span class="small muted">${offs.length}명</span></div><div class="chips">${offs.map(o=>`<span class="chip mute">${esc(o.m.name)} ${won(o.m.dues)}</span>`).join("")}</div></div>`:"";
+  if(ro) return offs.length?`<div class="card" style="margin-top:14px"><div class="rowhead"><h2>${EN?"Officer dues":"임원 회비"}</h2><span class="small muted">${EN?offs.length:offs.length+"명"}</span></div><div class="chips">${offs.map(o=>`<span class="chip mute">${esc(o.m.name)} ${won(o.m.dues)}</span>`).join("")}</div></div>`:"";
   const opts=act.filter(o=>!o.m.dues).map(o=>`<option value="${o.i}">${esc(o.m.name)}</option>`).join("");
   return `<div class="card offcard" style="margin-top:14px"><div class="rowhead"><h2>임원 회비</h2><span class="small muted">${offs.length?`${offs.length}명 · 한 달 ${won(offs.reduce((a,o)=>a+o.m.dues,0))}`:"지정된 임원 없음"}</span></div>
     <p class="note" style="margin-top:-4px">임원은 회원마다 회비 금액을 따로 정할 수 있어요. ‘적용 월’부터 그 금액으로 납부·미납과 징수율을 계산해요.</p>
@@ -1210,7 +1210,7 @@ function dues(rs){
       const tip=`${mLabel(k)} · ${won(v)} 납부 · 낼 돈 ${won(need)}${adj?" (결장)":""}${mk==="paid"?" · 직접 납부 처리":mk==="exempt"?" · 면제":""}`;
       return ro?`<td${cc}><span class="cell ${cls}" title="${tip}">${txt}</span></td>`:
         `<td${cc}><button class="cell ${cls}" data-cell="${esc(m.name+"|"+k)}" title="${tip}. 누르면 고치기" type="button">${txt}</button></td>`; }).join("");
-    return `<tr class="${m.active===false?"dorm":""}"><td><b>${esc(m.name)}</b>${m.active===false?'<span class="dz">휴면</span>':m.dues?`<span class="dz">임원 ${wonK(m.dues)}${m.duesFrom?` · ${+m.duesFrom.slice(5)}${EN?"":"월~"}`:""}</span>`:""}</td>${cells}<td class="stk">${m.active===false?'<span class="muted">–</span>':st>=3?`<span class="chip bad">${st}개월 · 징계</span>`:st?`<span class="chip warn">${st}개월</span>`:'<span class="muted">–</span>'}</td></tr>`; }).join("");
+    return `<tr class="${m.active===false?"dorm":""}"><td><b>${esc(m.name)}</b>${m.active===false?'<span class="dz">휴면</span>':m.dues?`<span class="dz">${EN?"Officer":"임원"} ${wonK(m.dues)}${m.duesFrom?` · ${+m.duesFrom.slice(5)}${EN?"":"월~"}`:""}</span>`:""}</td>${cells}<td class="stk">${m.active===false?'<span class="muted">–</span>':st>=3?`<span class="chip bad">${st}개월 · 징계</span>`:st?`<span class="chip warn">${st}개월</span>`:'<span class="muted">–</span>'}</td></tr>`; }).join("");
   const MONS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const mHead=(k,i)=>{ const [y,mo]=k.split("-"); const yr=(i===0||mo==="01")?`<small>${y.slice(2)}${EN?"":"년"}</small>`:"<small>&nbsp;</small>"; return `<th class="mh${k===cur?" curm":""}" title="${mLabel(k)}">${yr}${EN?MONS[+mo-1]:+mo+"월"}</th>`; };
   const act=mem.filter(m=>m.active!==false), paidNow=paidCount(mx,cur), dorm=mem.length-act.length;
