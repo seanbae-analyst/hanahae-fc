@@ -1025,7 +1025,7 @@ function dues(rs){
   const act=mem.filter(m=>m.active!==false), paidNow=paidCount(mx,cur), dorm=mem.length-act.length;
   const lateByName={}; for(const x of L.list){(lateByName[x.name]??=[]).push(x)}
   const lateRows=Object.entries(lateByName).map(([n,xs])=>{const owed=xs.reduce((s,x)=>s+x.fee,0); const paid=L.paidFees[n]||0;
-    return `<tr><td><b>${esc(n)}</b></td><td>${xs.map(x=>`${mLabel(x.m)} ${x.paid?`${x.paidAt.slice(5,10).replace("-","/")} 납부`:"미납"} · ${x.weeks}주`).join("<br>")}</td><td class="r num">${won(owed)}</td></tr>`}).join("");
+    return `<tr><td><b>${esc(n)}</b></td><td>${xs.map(x=>EN?`${mLabel(x.m)} · ${x.paid?`paid ${x.paidAt.slice(5,10).replace("-","/")}`:"unpaid"} · ${x.weeks} wk`:`${mLabel(x.m)} ${x.paid?`${x.paidAt.slice(5,10).replace("-","/")} 납부`:"미납"} · ${x.weeks}주`).join("<br>")}</td><td class="r num">${won(owed)}</td></tr>`}).join("");
   $("#view").innerHTML=`
   <div class="card"><div class="rowhead"><h2>회원별 회비</h2><span class="strong num">${paidNow}<span class="muted"> / ${act.length}명</span></span></div>
     <div class="legend"><span><i class="cell paid">${'<svg viewBox="0 0 16 16" width="11" height="11"><path d="M3.5 8.4l2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</i>납부</span><span><i class="cell miss">${'<svg viewBox="0 0 16 16" width="9" height="9"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'}</i>미납</span><span><i class="cell part">1만</i>일부</span><span><i class="cell wait">·</i>마감 전</span><span><i class="cell paid adj"><span class="ab">결</span></i>결장</span></div>
@@ -1033,11 +1033,11 @@ function dues(rs){
     <p class="note" style="margin:10px 0 0">매월 ${c.dueDay}일까지 ${won(c.dues)}(제4조) · 25일 이후 입금은 다음 달 회비 · 3개월 넘게 미납이면 징계 검토(제9조).${ro?"":`<span> 칸을 누르면 그달을 <b>결장(${won(c.adjustAmt)}, 제5조)</b>으로 바꾸거나 되돌려요.</span>`}</p></div>
   <div class="card" style="margin-top:14px"><h2>연체료 · 벌금 <span class="note" style="font-family:var(--body);font-weight:500">${mLabel(c.lateFrom)}분부터</span></h2>
     <p class="note" style="margin-top:-4px">${c.dueDay}일이 지나면 1주마다 ${won(c.lateFee)}이에요(제4조). 회비보다 더 낸 금액과 ‘연체료/벌금’으로 분류한 입금은 연체료나 벌금을 낸 것으로 세요.</p>
-    ${lateRows?`<table><thead><tr><th>이름</th><th>연체</th><th class="r">회칙상 연체료</th></tr></thead><tbody>${lateRows}</tbody></table>`:'<p class="note">아직 연체된 회비가 없어요.</p>'}
+    ${lateRows?`<table><thead><tr><th>${EN?"Name":"이름"}</th><th>${EN?"Late":"연체"}</th><th class="r">${EN?"Fee due":"회칙상 연체료"}</th></tr></thead><tbody>${lateRows}</tbody></table>`:'<p class="note">아직 연체된 회비가 없어요.</p>'}
     ${Object.keys(L.paidFees).length?`<p class="note" style="margin-top:10px"><span>연체료·벌금으로 들어온 돈</span> ${Object.entries(L.paidFees).map(([n,v])=>`${esc(n)} ${won(v)}`).join(", ")}</p>`:""}</div>
   ${(()=>{ const moved=rs.filter(r=>isDues(r._cat)&&r.payer&&r.payer!==baseName(r.name)); if(!moved.length) return "";
     return `<div class="card" style="margin-top:14px"><h2>다른 사람 몫으로 넣은 회비 ${moved.length}건</h2>
-    <p class="note" style="margin-top:-4px">입금자와 회비를 낸 사람이 다르게 들어가 있는 거래예요.${ro?"":" 잘못 골랐으면 여기서 바꾸거나 ‘본인’으로 되돌리면 돼요."}</p>
+    <p class="note" style="margin-top:-4px">${EN?`These deposits are credited to a different member than the sender.${ro?"":" If that was a mistake, change it here or set it back to the sender."}`:`입금자와 회비를 낸 사람이 다르게 들어가 있는 거래예요.${ro?"":" 잘못 골랐으면 여기서 바꾸거나 ‘본인’으로 되돌리면 돼요."}`}</p>
     <div class="scroll"><table><tbody>${moved.map(r=>`<tr><td class="num">${r.t.slice(5,10).replace("-",".")}</td><td>${esc(r.name)}</td><td class="r num ok">${won(r.amt)}</td><td>${payerCtl(r)}</td></tr>`).join("")}</tbody></table></div></div>`; })()}
   ${mx.unknown.length?`<div class="card" style="margin-top:14px"><h2>명단에 없는 이름으로 들어온 회비 ${mx.unknown.length}건</h2>
     <p class="note" style="margin-top:-4px">적요가 이름이 아닌 입금(예: ‘10월회비’)은 누가 냈는지 골라주세요. 그 회원의 납부로 들어가요.</p>
