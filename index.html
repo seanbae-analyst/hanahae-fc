@@ -1112,7 +1112,7 @@ function officerCard(rs,ro){
   const opts=act.filter(o=>!o.m.dues).map(o=>`<option value="${o.i}">${esc(o.m.name)}</option>`).join("");
   return `<div class="card offcard" style="margin-top:14px"><div class="rowhead"><h2>임원 회비</h2><span class="small muted">${offs.length?`${offs.length}명 · 한 달 ${won(offs.reduce((a,o)=>a+o.m.dues,0))}`:"지정된 임원 없음"}</span></div>
     <p class="note" style="margin-top:-4px">임원은 회원마다 회비 금액을 따로 정할 수 있어요. ‘적용 월’부터 그 금액으로 납부·미납과 징수율을 계산해요.</p>
-    ${sugg.length?`<div class="offsugg"><span class="small"><b>${mLabel(sm).replace(/^\d+년 /,"")}</b>에 2만원보다 적게 낸 회원이에요. 임원이면 지정해 주세요.</span>
+    ${sugg.length?`<div class="offsugg"><span class="small" data-noi18n>${EN?`These members paid less than ${won(c.dues)} in <b>${mLabel(sm)}</b>. Set them as officers if they are.`:`<b>${mLabel(sm).replace(/^\d+년 /,"")}</b>에 ${won(c.dues)}보다 적게 낸 회원이에요. 임원이면 지정해 주세요.`}</span>
       <div class="chips" style="margin-top:8px">${sugg.map(o=>`<button type="button" class="chip in chipbtn" data-offadd="${o.i}" data-v="${o.v}" data-from="${sm}">${esc(o.m.name)} ${won(o.v)} +</button>`).join("")}</div>
       ${sugg.length>1?`<button type="button" class="small" id="offAll" style="margin-top:8px">${sugg.length}명 모두 임원으로 지정</button>`:""}</div>`:""}
     ${offs.length?`<div class="offlist"><div class="offrow offhd"><span>이름</span><span>금액</span><span>적용 월</span><span></span></div>${offs.map(o=>`<div class="offrow"><b>${esc(o.m.name)}</b>
