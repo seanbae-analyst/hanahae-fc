@@ -245,7 +245,7 @@ details.mini{margin-top:8px} details.mini summary{cursor:pointer;font-size:12.5p
 details.mini summary::after{content:" ▾"} details.mini[open] summary::after{content:" ▴"}
 .stack{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:4px 0 12px}
 .stack i,.stackleg i{display:block;background:var(--accent)}
-.s1{background:var(--accent)!important}.s2{background:#8C9BC4!important}.s3{background:#C9D1E3!important}.s4{background:var(--gold)!important}.s5{background:var(--bad)!important}
+.s1{background:var(--accent)!important}.s2{background:#8C9BC4!important}.s3{background:#C9D1E3!important}.s4{background:var(--left)!important}.s5{background:var(--bad)!important}
 .stackleg{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12.5px;color:var(--muted)}
 .stackleg span{display:flex;align-items:center;gap:6px} .stackleg i{width:9px;height:9px;border-radius:3px;flex:none} .stackleg b{margin-left:auto;color:var(--ink);font-weight:600}
 .kpis2{grid-template-columns:1fr 1fr;gap:12px;margin-top:14px} .kpis2 .value{font-size:22px}
@@ -685,7 +685,10 @@ function countUp(){ // 큰 숫자가 처음 보일 때 살짝 올라가는 효�
 const GLUE_SKIP="svg,select,textarea,pre,script,style,[contenteditable]";
 function glueTails(root){ root=root&&root!==document?root:$("#view"); if(!root) return; const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), L=new Map(); let n;
   while(n=w.nextNode()){ const v=n.nodeValue; if(!v.trim()||n.parentElement.closest(GLUE_SKIP)) continue; if(/[·’”]/.test(v)){ const t=v.replace(/([^\s\u2060]) ·/g,"$1\u00a0·").replace(/([^\s\u2060])·(?=[^\s\u2060])/g,"$1\u2060·\u2060").replace(/([’”])(?=[가-힣])/g,"$1\u2060").split("\u00a0· ").map((x,_,A)=>A.length>1&&x.trim().length<15?x.replace(/(\S) (?=\S)/g,"$1\u00a0"):x).join("\u00a0· "); if(t!==v) n.nodeValue=t; } let b=n.parentElement; while(b!==root&&/^(B|I|EM|STRONG|SMALL|A|U|S|SPAN)$/.test(b.tagName)&&getComputedStyle(b).display==="inline") b=b.parentElement; L.set(b,n); }
-  for(const [b,x] of L){ if(b.clientWidth&&b.clientWidth<130) continue; const m=x.nodeValue.match(/^(.*\S) (\S{1,8}\s*)$/s); if(m&&m[1].split(/\s/).at(-1).length+m[2].length<15) x.nodeValue=m[1]+"\u00a0"+m[2]; } }
+  for(const [b,x] of L){ if(b.clientWidth&&b.clientWidth<130) continue; const m=x.nodeValue.match(/^(.*\S) (\S{1,8}\s*)$/s); if(m&&m[1].split(/\s/).at(-1).length+m[2].length<15) x.nodeValue=m[1]+"\u00a0"+m[2]; } dropDots(root); }
+function dropDots(root){ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), A=[]; let n; while(n=w.nextNode()) if(/\s·\s/.test(n.nodeValue)&&!n.parentElement.closest(GLUE_SKIP)&&!/flex|grid/.test(getComputedStyle(n.parentElement).display)) A.push(n);
+  const r=document.createRange(), top=(n,k)=>{ r.setStart(n,k); r.setEnd(n,k+1); return r.getBoundingClientRect(); };
+  for(let n of A){ r.selectNodeContents(n); if(r.getClientRects().length<2) continue; for(let k=n.nodeValue.search(/\s·\s+\S/),from=0;k>=0;){ const v=n.nodeValue, d=k+1; let z=d+1; while(/\s/.test(v[z]||"")) z++; const p=top(n,d), q=top(n,z); if(p.height&&q.top-p.top>p.height*.6){ const rest=n.splitText(z); n.nodeValue=v.slice(0,k); rest.before(document.createElement("br")); n=rest; from=0; } else from=z; const m=n.nodeValue.slice(from).search(/\s·\s+\S/); k=m<0?-1:from+m; } } }
 { let t=0; new MutationObserver(()=>{ if(!t) t=requestAnimationFrame(()=>{ t=0; try{ glueTails(); document.querySelectorAll("dialog[open]").forEach(glueTails); }catch(_){} }); }).observe(document.body,{childList:true,subtree:true}); }
 function savedPing(kind,what){ if(!editable()) return; let p=$("#savedPing"); if(!p){ p=document.createElement("div"); p.id="savedPing"; p.setAttribute("role","status"); document.body.appendChild(p); }
   const w=what||db?.canUndo?.()||"", b=kind==="undo"?[EN?"Redo":"다시 적용",true]:w?[EN?"Undo":"되돌리기",false]:null, t=kind==="undo"?(EN?"Undone":"되돌렸어요"):kind==="redo"?(EN?"Applied again":"다시 적용했어요"):(EN?"Saved":"저장했어요");
@@ -696,12 +699,16 @@ function emptyBox(t){ return `<div class="emptyb"><svg viewBox="0 0 48 48" width
 function runUndo(redo){ const w=redo?db.redo():db.undo(); if(!w) return; savedPing(redo?"redo":"undo",w); }
 function undoRow(){ document.querySelectorAll(".undorow").forEach(x=>x.remove()); if(!editable()||!db?.canUndo||!LEDGER[CLUB.route().name]) return; const a=db.canUndo(), b=db.canRedo(); if(!a&&!b) return;
   const d=document.createElement("div"); d.className="undorow"; d.innerHTML=`<span>${a?(EN?"Last change: ":"마지막으로 고친 것: ")+esc(a):(EN?"Undone: ":"되돌린 것: ")+esc(b)}</span>${a?`<button type="button" class="small" data-u>${EN?"Undo":"되돌리기"}</button>`:""}${b?`<button type="button" class="small" data-r>${EN?"Redo":"다시 적용"}</button>`:""}`; $("#view").appendChild(d); const u=d.querySelector("[data-u]"), r=d.querySelector("[data-r]"); if(u) u.onclick=()=>runUndo(false); if(r) r.onclick=()=>runUndo(true); }
-function render(){ renderInner(); try{ $("#view").removeAttribute("aria-busy"); }catch(_){} try{ undoRow(); }catch(_){} if(!state.pendChk&&ON_GH&&!window.__DEMO&&editable()&&cfg().ghTokEnc){ state.pendChk=true; const seedAt=window.__SEED?.at||"", local=db?.localAt?.()||""; if(local&&local>seedAt) setTimeout(()=>schedulePublish(1500),0); } try{ const cr=document.querySelector(".crest"); if(cr) document.documentElement.style.setProperty("--crestH",(getComputedStyle(cr).position==="sticky"?cr.offsetHeight:0)+"px"); }catch(_){} if(EN){ trTree(document.body); charts.forEach(trChart); document.documentElement.lang="en"; }  try{ glueTails(document); }catch(_){} try{ countUp(); }catch(_){} }
+// 뒤로 가면 보던 자리로, 열린 창은 화면이 바뀌면 닫아요
+let keepY=0; const posY={}; try{ history.scrollRestoration="manual"; }catch(_){} window.addEventListener("scroll",()=>{ if(lastTab) posY[lastTab]=scrollY; },{passive:true});
+if(window.HTMLDialogElement){ const sm=HTMLDialogElement.prototype.showModal; if(sm) HTMLDialogElement.prototype.showModal=function(){ this.dataset.at=location.hash; return sm.call(this); }; }
+window.addEventListener("hashchange",()=>document.querySelectorAll("dialog[open]").forEach(x=>{ if(x.dataset.at===undefined||x.dataset.at===location.hash) return; x.dispatchEvent(new Event("cancel")); try{ x.close(); }catch(_){} if(x.dataset.live) x.remove(); }));
+function render(){ renderInner(); if(keepY){ window.scrollTo(0,keepY); keepY=0; } try{ $("#view").removeAttribute("aria-busy"); }catch(_){} try{ undoRow(); }catch(_){} if(!state.pendChk&&ON_GH&&!window.__DEMO&&editable()&&cfg().ghTokEnc){ state.pendChk=true; const seedAt=window.__SEED?.at||"", local=db?.localAt?.()||""; if(local&&local>seedAt) setTimeout(()=>schedulePublish(1500),0); } try{ const cr=document.querySelector(".crest"); if(cr) document.documentElement.style.setProperty("--crestH",(getComputedStyle(cr).position==="sticky"?cr.offsetHeight:0)+"px"); }catch(_){} if(EN){ trTree(document.body); charts.forEach(trChart); document.documentElement.lang="en"; }  try{ glueTails(document); }catch(_){} try{ countUp(); }catch(_){} }
 function renderInner(){
   const R=CLUB.route(), tab=R.name, key=tab+"/"+R.arg;
   if(state.txLoaded&&state.cfgLoaded&&lastTab===key&&drawn===key&&CLUB.sticky(tab)){ CLUB.header(R); return; } // 입력 중인 화면은 뒤에서 데이터가 바뀌어도 다시 그리지 않아요
   killCharts(); CLUB.leave(key);
-  if(lastTab&&lastTab!==key){ const v=$("#view"), d=CLUB.direction(lastTab.split("/")[0],tab); v.classList.remove("inR","inL","zin"); void v.offsetWidth; v.classList.add(d>=0?"inR":"inL"); window.scrollTo(0,0); }
+  if(lastTab&&lastTab!==key){ const v=$("#view"), d=CLUB.direction(lastTab.split("/")[0],tab); v.classList.remove("inR","inL","zin"); void v.offsetWidth; v.classList.add(d>=0?"inR":"inL"); window.scrollTo(0,0); keepY=d<0?(posY[key]||0):0; }
   lastTab=key; CLUB.header(R);
   $("#importLabel").classList.toggle("hidden",!editable()||!db);
   $("#exportBtn").classList.toggle("hidden",!downloads||!state.tx.size);
@@ -999,7 +1006,7 @@ function overview(rs){
     const text=[`[하나해 FC] ${mo} 회비 안내`,``,before?`마감은 ${terms(cur,c).dueDay}일이에요. 아직 입금 전인 분:`:`${terms(cur,c).dueDay}일 마감이 지났어요. 아직 입금 전인 분:`,unpaid.join(", "),``,`회비 ${won(terms(cur,c).dues)} · 마감 뒤에는 1주마다 연체료 ${won(terms(cur,c).lateFee)} (제4조)`,`입금할 때 메모에 ‘${mo} 회비’라고 적어주세요.`,ON_GH?`납부 현황: ${location.origin+location.pathname}`:""].filter((x,i,a)=>x!==""||a[i-1]!=="").join("\n").trim();
     try{ await navigator.clipboard.writeText(text); say("미납 안내 문구를 복사했어요. 단톡방에 붙여넣으면 돼요."); }catch(_){ window.prompt("복사해서 단톡방에 붙여넣으세요",text); } };
   const qs=$("#qShare"); if(qs){ if(ON_GH){ qs.lastChild.textContent="링크에 반영"; qs.onclick=()=>ghPublish(qs); } else qs.onclick=shareFile; }
-  { const P=insights(rs,I).per, vals=[P.field,P.other,P.oneoff,Math.abs(P.left)], cols=[css("--accent"),"#8C9BC4","#C9D1E3",P.left>=0?css("--gold"):css("--bad")];
+  { const P=insights(rs,I).per, vals=[P.field,P.other,P.oneoff,Math.abs(P.left)], cols=[css("--accent"),"#8C9BC4","#C9D1E3",P.left>=0?css("--left"):css("--bad")];
     const cu=$("#cUse"); if(cu) charts.push(new Chart(cu,{type:"doughnut",data:{labels:["구장비","물·기타","장비 등 일회성",P.left>=0?"남는 돈":"모자란 돈"],datasets:[{data:vals,backgroundColor:cols,borderWidth:2,borderColor:css("--surface"),hoverOffset:4}]},
       options:{responsive:true,maintainAspectRatio:false,cutout:"68%",plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>`${x.label}: ${won(x.parsed)}`}}}}})); }
   const lab=d=>`${d.getMonth()+1}/${d.getDate()}`;
@@ -1048,7 +1055,7 @@ function ledger(rs){
   const sum=list.reduce((s,r)=>s+r.amt,0);
   const nCheck=rs.filter(r=>r._check).length;
   $("#view").innerHTML=`${uploadCard(rs,true)}
-  ${!editable()?"":`<details class="card" style="margin-bottom:14px" ${state.openCash?"open":""}><summary style="cursor:pointer"><h2 style="display:inline">현금 거래 직접 입력</h2> <span class="note">눌러서 열기</span></summary><div style="margin-top:12px">
+  ${!editable()?"":`<details class="card fold" style="margin-bottom:14px" ${state.openCash?"open":""}><summary><h2>현금 거래 직접 입력</h2> <span class="note">눌러서 열기</span></summary><div style="margin-top:12px">
     <form class="form" id="addForm">
       <label class="f" for="fDate">날짜<input type="date" id="fDate" required value="${new Date(Date.now()+9*36e5).toISOString().slice(0,10)}"></label>
       <label class="f" for="fName">내용<input id="fName" required placeholder="예: 현금 회비 김OO"></label>
@@ -1271,6 +1278,7 @@ function dues(rs){
   bindOfficer();
   CLUB.bindDues(rs);
   const dt=$("#dormT"); if(dt) dt.onclick=()=>{ state.dormOpen=!state.dormOpen; render(); };
+  { const sc=$("table.dues")?.closest(".scroll"); if(sc) sc.scrollLeft=sc.scrollWidth; } // 좁은 폰에서도 이번 달이 먼저 보이게
   const dsb=$("#duesSort"); if(dsb) dsb.onclick=()=>{ state.duesSort=state.duesSort==="unpaid"?"":"unpaid"; render(); };
   document.querySelectorAll("[data-cell]").forEach(b=>b.onclick=()=>cellSheet(b.dataset.cell));
   document.querySelectorAll("[data-addmem]").forEach(b=>b.onclick=()=>{const n=b.dataset.addmem; if(cfg().members.some(m=>m.name===n))return; saveCfg({members:[...cfg().members,{name:n,active:true,since:cfg().startMonth}]})});
@@ -1299,7 +1307,7 @@ function dues(rs){
 
 function report(rs){
   const c=cfg(); const ms=months(rs); const cur=ym(today());
-  if(!state.repMonth||!ms.includes(state.repMonth)) state.repMonth=cur;
+  if(!state.repMonth||!ms.includes(state.repMonth)){ const pm=addM(cur,-1); state.repMonth=today().getDate()<=7&&ms.includes(pm)?pm:cur; } // 달이 바뀐 첫 주에는 지난달 보고부터
   const m=state.repMonth; const agg=monthAgg(rs); const a=agg[m]||{}; const mx=duesMatrix(rs);
   let run=c.startBalance; for(const k of ms){ run+=Object.values(agg[k]||{}).reduce((s,v)=>s+v,0); if(k===m) break; }
   const [y,mo]=m.split("-"); const L=`${Number(mo)}월`;
@@ -1312,7 +1320,7 @@ function report(rs){
   const adj=act.filter(x=>isAdj(x.name,m,c)).map(x=>x.name);
   const guesses=rs.filter(r=>r._m===m&&r._guess).length;
   const f=n=>Math.round(n).toLocaleString("ko-KR")+"원";
-  const lines=[`[하나해 FC ${L} 회계 보고]`,`(${y}.${mo}.01 ~ ${m===cur?new Date().toLocaleDateString("ko-KR"):y+"."+mo+" 말일"})`,"",
+  const lines=[`[하나해 FC ${L} 회계 보고]`,`(${y}.${mo}.01 ~ ${y}.${mo}.${String(m===cur?today().getDate():new Date(+y,+mo,0).getDate()).padStart(2,"0")})`,"",
     `■ 수입 ${f(tin)}`,...inc.map(([k,v])=>`  · ${k} ${f(v)}${k==="회비"?` (${pc}명)`:""}`),"",
     `■ 지출 ${f(tout)}`,...(out.length?out.map(([k,v])=>`  · ${k} ${f(v)}`):["  · 없음"]),
     ...(uni?["",`■ 유니폼 (걷은 돈과 낸 돈 차이) ${uni>0?"+":"−"}${f(Math.abs(uni))}`]:[]),"",
@@ -1657,6 +1665,12 @@ function versionLabel(){ if(window.__DEMO) return EN?"Demo · member names anony
 /* ---------- 링크(GitHub Pages)에 바로 반영 ---------- */
 const APP_VER=20270101;
 const ON_GH=/\.github\.io$/.test(location.hostname);
+// 홈 화면 앱은 켜둔 채로 며칠씩 가요. 다시 볼 때 새 장부가 올라와 있으면 바로 새로 열어요. 적는 중이면 건드리지 않아요
+let verAt=Date.now(); async function checkNew(){ if(!ON_GH||document.hidden||Date.now()-verAt<60000) return; verAt=Date.now();
+  try{ const r=await fetch(location.pathname,{method:"HEAD",cache:"no-store"}), a=Date.parse(r.headers.get("last-modified")||""), b=Date.parse(document.lastModified); if(!r.ok||!(a>b+2000)||sessionStorage.getItem("hhfc-ver")===String(a)) return;
+    const f=document.activeElement, local=db?.localAt?.()||""; if(document.hidden||document.querySelector("dialog[open]")||/^(newpost|newmatch|venue|result|lineup|board|play|finecfg|settings)$/.test(CLUB.route().name)||f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)||pubBusy||state.pubPending||editable()&&local>(window.__SEED?.at||"")){ verAt=0; return; }
+    sessionStorage.setItem("hhfc-ver",String(a)); location.reload(); }catch(_){} }
+document.addEventListener("visibilitychange",checkNew); window.addEventListener("hashchange",checkNew); setInterval(checkNew,300000);
 const GH={owner:ON_GH?location.hostname.split(".")[0]:"seanbae-analyst",repo:ON_GH?(location.pathname.split("/")[1]||"hanahae-fc"):"hanahae-fc",path:"index.html"};
 const ghToken=()=>{try{return localStorage.getItem("hhfc-gh-token")||""}catch(_){return ""}};
 async function getToken(){ const e=cfg().ghTokEnc, k=tokKey(); if(e&&k){ const d=await decTok(e,k); if(d) return d; } return ghToken(); }
