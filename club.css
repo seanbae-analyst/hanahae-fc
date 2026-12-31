@@ -321,3 +321,4 @@ button small,a small,.stat small{font-size:max(11.5px,.82em)} .grid .mh small,th
 .askgo b small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:1px}
 .squad td.z{opacity:1;color:color-mix(in srgb,var(--muted) 45%,transparent)}
 .card>.mrow{position:relative;padding-right:26px} .card>.mrow+.mrow{border-top:1px solid var(--line)} .card>.mrow::after{content:"";position:absolute;right:4px;top:50%;width:8px;height:8px;border:solid var(--muted);border-width:0 1.8px 1.8px 0;transform:translateY(-50%) rotate(-45deg)}
+@media (min-width:641px){.tiles:has(>:nth-child(7)){grid-template-columns:repeat(4,1fr)}}
