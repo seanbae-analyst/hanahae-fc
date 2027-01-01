@@ -1,5 +1,5 @@
 /* 하나해 FC 앱: 폰 알림 받기 + 인터넷이 끊겼을 때 마지막 화면 보여주기 */
-const CACHE="hhfc-v22", SHELL=["./","club.css","club.js","tactic.js","poster.js","club-config.js","manifest.webmanifest","icon-192.png","crest.webp","kit-back.webp","kit-front.webp"];
+const CACHE="hhfc-v23", SHELL=["./","club.css","club.js","tactic.js","poster.js","club-config.js","manifest.webmanifest","icon-192.png","crest.webp","kit-back.webp","kit-front.webp"];
 self.addEventListener("install",e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).catch(()=>{})); self.skipWaiting(); });
 self.addEventListener("activate",e=>e.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("hhfc-")&&k!==CACHE&&k!=="hhfc-font").map(k=>caches.delete(k))))])));
 self.addEventListener("fetch",e=>{ const r=e.request, u=new URL(r.url); // 항상 인터넷 먼저. 안 될 때만 저장해 둔 것
