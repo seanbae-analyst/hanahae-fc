@@ -31,6 +31,7 @@ alter table club.matches add column if not exists result_told boolean not null d
 alter table club.matches add column if not exists notice boolean not null default false; -- 일정만 공지한 시합: 투표 마감, 독려, 벌금이 없어요 (deadline=kickoff, fined=true)
 alter table club.matches add column if not exists told_at timestamptz; alter table club.matches add column if not exists told_n int not null default 0; -- 마지막 일정 공지를 보낸 때와 사람 수
 alter table club.matches add column if not exists eve_for timestamptz; -- 전날 저녁 알림을 보낸 시합 시각. 시합 시각이 바뀌면 다시 보내요
+alter table club.matches add column if not exists cancel_why text not null default ''; -- 취소한 이유
 alter table club.matches add column if not exists result jsonb; -- {us,them,goals:[{n,a}],mom,note}
 create table if not exists club.foes(name text primary key, en text not null default '', logo text, updated_at timestamptz not null default now()); alter table club.foes enable row level security; -- 상대 팀 로고와 영어 이름. 한 번 넣으면 다음 시합에도 써요
 create table if not exists club.votes(match uuid references club.matches on delete cascade, member text references club.members on delete cascade,
@@ -448,9 +449,21 @@ create or replace function public.club_match_tell(admin text, m uuid, to_ text d
 declare x club.matches; n int; begin perform club.need_admin(admin); select * into x from club.matches where id=m and not cancelled for update; if not found then raise exception 'NONE'; end if;
   if x.kickoff<=now() then raise exception 'CLOSED'; end if; if to_ is null or to_ not in('all','yes','wait') then raise exception 'BAD'; end if;
   n:=club.match_say(x,to_,msg); perform club.kick(); return n; end $$;
-create or replace function public.club_match_cancel(admin text, m uuid) returns void language plpgsql security definer set search_path='' as $$ begin
-  perform club.need_admin(admin); update club.matches set cancelled=true where id=m and not cancelled;
-  if found then update club.asks set status='cancel',decided_at=now() where match=m and fine is null and status='open'; insert into club.notifs(member,kind,title,body,url,match) select name,'vote','시합이 취소됐어요',club.when_ko(x.kickoff)||' 시합은 하지 않아요.','#match/'||m,m from club.members, club.matches x where (active or x.notice and not gone) and x.id=m; perform club.kick(); end if; end $$;
+-- 취소: 이유와 함께 알려요. 이미 시각이 지난 시합(안 한 시합)은 조용히 정리만 해요
+drop function if exists public.club_match_cancel(text,uuid);
+create or replace function public.club_match_cancel(admin text, m uuid, why text default '') returns int language plpgsql security definer set search_path='' as $$
+declare x club.matches; n int:=0; w text:=left(btrim(regexp_replace(coalesce(why,''),'\s+',' ','g')),200); begin perform club.need_admin(admin);
+  select * into x from club.matches where id=m and not cancelled for update; if not found then return 0; end if; if x.result is not null then raise exception 'RESULT'; end if;
+  update club.matches set cancelled=true,cancel_why=w where id=m; update club.asks set status='cancel',decided_at=now() where match=m and fine is null and status='open';
+  update club.notifs set read_at=now() where match=m and read_at is null and kind in('vote','sched','nudge','tactic'); -- 답해 달라는 옛 소식은 정리
+  if x.kickoff>now() then insert into club.notifs(member,kind,title,body,url,match) select name,'vote','시합이 취소됐어요',club.when_ko(x.kickoff)||case when x.opponent<>'' then ' vs '||x.opponent else ' 시합' end||case when w<>'' then ' · '||w else ' · 이번 시합은 하지 않아요.' end,'#match/'||m,m from club.members where not gone and (active or x.notice);
+    get diagnostics n=row_count; perform club.kick(); end if; return n; end $$;
+-- 취소 되돌리기: 쉬는 동안 지나간 마감으로는 벌금을 붙이지 않아요
+create or replace function public.club_match_reopen(admin text, m uuid) returns int language plpgsql security definer set search_path='' as $$
+declare x club.matches; n int:=0; begin perform club.need_admin(admin); select * into x from club.matches where id=m and cancelled for update; if not found then return 0; end if;
+  update club.matches set cancelled=false,cancel_why='',fined=fined or deadline<=now() where id=m; update club.tactics set closed=true where match=m and not closed and due_at<=now();
+  if x.kickoff>now() then insert into club.notifs(member,kind,title,body,url,match) select name,'vote','취소했던 시합을 다시 해요',concat_ws(' · ',club.when_ko(x.kickoff),nullif(x.venue->>'name',''),case when x.opponent<>'' then 'vs '||x.opponent end)||' · 참석 여부를 다시 확인해 주세요.','#match/'||m,m from club.members where not gone and (active or x.notice);
+    get diagnostics n=row_count; perform club.kick(); end if; return n; end $$;
 -- 결과를 처음 저장하면 쉬는 선수까지 모두에게 알려요. 고칠 때는 tell이 true일 때만 다시 알려요
 drop function if exists public.club_result(text,uuid,jsonb);
 create or replace function public.club_result(admin text, m uuid, d jsonb, tell boolean default null) returns void language plpgsql security definer set search_path='' as $$ declare x club.matches; u int:=(d->>'us')::int; t int:=(d->>'them')::int; begin perform club.need_admin(admin);
