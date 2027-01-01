@@ -501,7 +501,13 @@ function months(rs){ const c=cfg(); const cur=ym(today()); const out=[]; let k=c
 function monthAgg(rs){ const c=cfg(); const a={}; const add=(m,k,v)=>{(a[m]??={}); a[m][k]=(a[m][k]||0)+v};
   for(const r of rs){ const D=isDues(r._cat)?terms(dueMonth(r),c).dues:0; if(D&&r.amt>D){ const extra=r.amt%D; add(r._m,"회비",r.amt-extra); if(extra) add(r._m,"연체료/벌금",extra); } else add(r._m,isDues(r._cat)?"회비":r._cat,r.amt); } return a; }
 function opexOf(m){return Object.entries(m||{}).reduce((s,[k,v])=>OPEX.has(k)?s+v:s,0)}
-function memDues(name,c=cfg(),mo){ const m=c.members.find(x=>x.name===name); return m&&m.dues&&(!mo||!m.duesFrom||mo>=m.duesFrom)?m.dues:terms(mo,c).dues; } // 임원은 지정한 달부터 회비가 달라요
+function memDues(name,c=cfg(),mo){ const m=c.members.find(x=>x.name===name); if(m?.dues&&(!mo||!m.duesFrom||mo>=m.duesFrom)) return m.dues; const w=mo&&(m?.duesWas||[]).filter(x=>x.from<=mo).sort((a,b)=>a.from<b.from?-1:1).pop(); return w?.dues||terms(mo,c).dues; } // 임원은 지정한 달부터 회비가 달라요
+// 회원 회비를 바꾸거나(v) 빼요(0). 예전 금액은 지우지 않고 그때 쓰던 달에 남겨서, 지난달 납부가 달라지지 않게 해요
+function setDues(x,v,from){ const at=from||ym(today()), on=today().toLocaleDateString("sv"), f=x.duesFrom||cfg().startMonth; let was=(x.duesWas||[]).map(w=>({...w}));
+  const old=()=>{ const w=was.find(w=>w.from===f); if(w?.on===on) return; was=was.filter(y=>y!==w); was.push({from:f,dues:x.dues,on}); };
+  if(v>0){ if(x.dues&&x.dues!==v) old(); if(from||!x.dues||x.dues!==v&&f<at) x.duesFrom=at; x.dues=v; }
+  else { if(x.dues&&f<at) old(); was=was.filter(w=>w.from<at); if(was.length) was.push({from:at,dues:0,on}); delete x.dues; delete x.duesFrom; }
+  if(was.length) x.duesWas=was; else delete x.duesWas; return x; }
 function isAdj(name,m,c=cfg()){ return !!(c.adjust&&c.adjust[name+"|"+m]); }
 const artP=(w,def)=>{ const a=CLUB.artOf(w,def); return a?`(${a})`:""; }; // 회칙 조 번호
 function req(name,m){const c=cfg(); if(markOf(name,m,c)==="exempt") return 0; return isAdj(name,m,c)?Math.min(terms(m,c).adjustAmt,memDues(name,c,m)):memDues(name,c,m)}
@@ -1143,12 +1149,12 @@ function officerCard(rs,ro){
 function bindOfficer(){
   const setM=fn=>{ const m=cfg().members.map(x=>Object.assign({},x)); fn(m); saveCfg({members:m}); };
   const cur=ym(today());
-  document.querySelectorAll("[data-offadd]").forEach(b=>b.onclick=()=>setM(m=>{ const x=m[+b.dataset.offadd]; x.dues=+b.dataset.v; x.duesFrom=b.dataset.from; }));
-  const all=$("#offAll"); if(all) all.onclick=()=>setM(m=>document.querySelectorAll("[data-offadd]").forEach(b=>{ const x=m[+b.dataset.offadd]; x.dues=+b.dataset.v; x.duesFrom=b.dataset.from; }));
-  document.querySelectorAll("[data-offamt]").forEach(el=>el.onchange=()=>{ const v=Number(el.value); setM(m=>{ const x=m[+el.dataset.offamt]; if(v>0) x.dues=v; else { delete x.dues; delete x.duesFrom; } }); });
+  document.querySelectorAll("[data-offadd]").forEach(b=>b.onclick=()=>setM(m=>{ setDues(m[+b.dataset.offadd],+b.dataset.v,b.dataset.from); }));
+  const all=$("#offAll"); if(all) all.onclick=()=>setM(m=>document.querySelectorAll("[data-offadd]").forEach(b=>{ setDues(m[+b.dataset.offadd],+b.dataset.v,b.dataset.from); }));
+  document.querySelectorAll("[data-offamt]").forEach(el=>el.onchange=()=>{ const v=Number(el.value); setM(m=>{ setDues(m[+el.dataset.offamt],v); }); });
   document.querySelectorAll("[data-offfrom]").forEach(el=>el.onchange=()=>{ if(!/^\d{4}-\d{2}$/.test(el.value)) return; setM(m=>{ m[+el.dataset.offfrom].duesFrom=el.value; }); });
-  document.querySelectorAll("[data-offrm]").forEach(b=>b.onclick=()=>setM(m=>{ const x=m[+b.dataset.offrm]; delete x.dues; delete x.duesFrom; }));
-  const go=$("#offGo"); if(go) go.onclick=()=>{ const i=$("#offPick").value, v=Number($("#offAmt").value); if(i===""||!v) return; setM(m=>{ m[+i].dues=v; m[+i].duesFrom=cur; }); };
+  document.querySelectorAll("[data-offrm]").forEach(b=>b.onclick=()=>setM(m=>{ setDues(m[+b.dataset.offrm],0); }));
+  const go=$("#offGo"); if(go) go.onclick=()=>{ const i=$("#offPick").value, v=Number($("#offAmt").value); if(i===""||!v) return; setM(m=>{ setDues(m[+i],v,cur); }); };
 }
 function cellSheet(key){ // 회비표 칸을 눌렀을 때: 납부·결장·면제를 직접 고치기
   const c=cfg(), [n,m]=key.split("|"), mk=markOf(n,m,c), adj=isAdj(n,m,c), mx=duesMatrix(rows()), bank=mx.map[n]?.[m]?.amt||0;
@@ -1301,7 +1307,7 @@ function dues(rs){
       for(const [id,t] of state.tx) if(t.payer===old){ try{await patchTx(id,{payer:nv});}catch(_){} }
       say(`‘${old}’을 ‘${nv}’(으)로 바꿨어요. 통장에 찍힌 입금자 이름이 새 이름과 같아야 자동으로 잡혀요.`,"info",8000); }; });
   document.querySelectorAll("[data-mdues]").forEach(el=>el.onchange=()=>{ const m=cfg().members.map(x=>Object.assign({},x)); let v=Number(el.value);
-    if(el.value==="__custom"){ const inp=window.prompt(EN?"Monthly dues for this member (KRW)":"이 회원의 한 달 회비 (원)", m[+el.dataset.mdues].dues||""); v=Number(String(inp||"").replace(/[^\d]/g,"")); if(!v){ render(); return; } } if(v){ m[+el.dataset.mdues].dues=v; m[+el.dataset.mdues].duesFrom=m[+el.dataset.mdues].duesFrom||ym(today()); } else { delete m[+el.dataset.mdues].dues; delete m[+el.dataset.mdues].duesFrom; } state.memOpen=true; saveCfg({members:m}); });
+    if(el.value==="__custom"){ const inp=window.prompt(EN?"Monthly dues for this member (KRW)":"이 회원의 한 달 회비 (원)", m[+el.dataset.mdues].dues||""); v=Number(String(inp||"").replace(/[^\d]/g,"")); if(!v){ render(); return; } } setDues(m[+el.dataset.mdues],v); state.memOpen=true; saveCfg({members:m}); });
   document.querySelectorAll("[data-abs]").forEach(el=>el.onchange=()=>{ if(!el.value) return; const a=Object.assign({},cfg().adjust||{}); a[el.dataset.abs+"|"+el.value]=true; saveCfg({adjust:a}); });
   document.querySelectorAll("[data-unabs]").forEach(b=>b.onclick=()=>{ const a=Object.assign({},cfg().adjust||{}); delete a[b.dataset.unabs]; saveCfg({adjust:a}); });
   const mf=$("#memForm"); if(mf) mf.onsubmit=e=>{e.preventDefault(); const n=$("#mName").value.trim(); if(!n||cfg().members.some(m=>m.name===n))return; saveCfg({members:[...cfg().members,{name:n,active:true,since:$("#mSince").value||cur}]})};
@@ -1361,8 +1367,9 @@ function forecast(rs){
   for(const m of months(rs)){ const v=rs.filter(r=>r._m===m&&r._cat!=="취소/상쇄").map(r=>r.amt), cx=rs.filter(r=>r._m===m&&r._cat==="취소/상쇄").reduce((a,r)=>a+r.amt,0);
     const inn=v.filter(x=>x>0).reduce((a,x)=>a+x,0), out=v.filter(x=>x<0).reduce((a,x)=>a+x,0)+cx; run+=inn+out; MA.push({m,inn,out,net:inn+out,bal:run}); }
   MA.reverse();
-  const msg=st.neg?`기본 시나리오로도 <b>${mLabel(st.neg.m)}</b>에 잔액이 마이너스가 돼요.`:
-    res.low.st.neg?`기본 시나리오는 괜찮지만, 보수적으로 보면 <b>${mLabel(res.low.st.neg.m)}</b>에 잔액이 바닥나요.`:
+  const dip=k=>WK[k].find(o=>o.bal<0), dipM=o=>mLabel(ym(o.end)); // 월말이 아니라 주마다 봐야, 달 중간에 모자라는 것도 잡혀요
+  const msg=dip("base")?`기본 시나리오로도 <b>${dipM(dip("base"))}</b>에 잔액이 마이너스가 돼요.`:
+    dip("low")?`기본 시나리오는 괜찮지만, 보수적으로 보면 <b>${dipM(dip("low"))}</b>에 잔액이 바닥나요.`:
     `지금 흐름이면 매달 평균 <b>${wonS(avgNet)}</b>씩 남아요.`;
   const sensDues=[15000,20000,25000]; const sensRate=[60,75,90,100];
   const sens=sensRate.map(r=>sensDues.map(d=>Math.round(duesIncome(c,d)*r/100-opexAvg)));
@@ -1453,8 +1460,9 @@ function fcast(rs){
   const breakeven=Math.max(0,Math.ceil((opexAvg-offSum)/payersAvg/1000)*1000);
   const fullInc=duesIncome(c); const rateBE=fullInc?Math.ceil(opexAvg/fullInc*100):0;
   const short=m=>mLabel(m).replace(/^\d+년 /,"");
-  const msg=st.neg?`기본 시나리오로도 <b>${mLabel(st.neg.m)}</b>에 잔액이 마이너스가 돼요.`:
-    res.low.st.neg?`기본 시나리오는 괜찮지만, 보수적으로 보면 <b>${mLabel(res.low.st.neg.m)}</b>에 잔액이 바닥나요.`:
+  const dip=k=>WK[k].find(o=>o.bal<0), dipM=o=>mLabel(ym(o.end)); // 월말이 아니라 주마다 봐야, 달 중간에 모자라는 것도 잡혀요
+  const msg=dip("base")?`기본 시나리오로도 <b>${dipM(dip("base"))}</b>에 잔액이 마이너스가 돼요.`:
+    dip("low")?`기본 시나리오는 괜찮지만, 보수적으로 보면 <b>${dipM(dip("low"))}</b>에 잔액이 바닥나요.`:
     `매달 평균 <b>${wonS(avgNet)}</b> 흐름이에요. ${I.horizon}개월 뒤 예상 잔액은 <b>${won(st.end)}</b>, 보수적으로 봐도 ${won(res.low.st.end)}이에요.`;
   const sensDues=[15000,20000,25000]; const sensRate=[60,75,90,100];
   const sens=sensRate.map(r=>sensDues.map(d=>project(rs,I,SCEN.base,{dues:duesIncome(c,d)/Math.max(1,c.members.filter(x=>x.active!==false).length),rate:r}).at(-1).bal));
@@ -1665,7 +1673,7 @@ function versionLabel(){ if(window.__DEMO) return EN?"Demo · member names anony
   const auto=typeof pubBusy!=="undefined"&&(pubBusy||state.pubPending);
   return `${seedAt?fmtAt(seedAt)+" 반영본":"반영본 없음"}${auto?' · <span style="color:#F0D9A5">'+(pubBusy?"반영하는 중…":"잠시 뒤 자동 반영")+'</span>':pending?' · <span style="color:#F0A585">반영 안 된 변경 있음</span>':""}`; }
 /* ---------- 링크(GitHub Pages)에 바로 반영 ---------- */
-const APP_VER=20270101;
+const APP_VER=20270102;
 const ON_GH=/\.github\.io$/.test(location.hostname);
 // 홈 화면 앱은 켜둔 채로 며칠씩 가요. 다시 볼 때 새 장부가 올라와 있으면 바로 새로 열어요. 적는 중이면 건드리지 않아요
 let verAt=Date.now(); async function checkNew(){ if(!ON_GH||document.hidden||Date.now()-verAt<60000) return; verAt=Date.now();
