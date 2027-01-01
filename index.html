@@ -1020,7 +1020,7 @@ function overview(rs){
   const qu=$("#qUp"); if(qu) qu.onclick=()=>$("#importFile").click();
   const qc=$("#qCash"); if(qc) qc.onclick=()=>{state.openCash=true};
   const rb=$("#remind"); if(rb) rb.onclick=async()=>{ const mo=mLabel(cur).replace(/^\d+년 /,"");
-    const text=[`[하나해 FC] ${mo} 회비 안내`,``,before?`마감은 ${terms(cur,c).dueDay}일이에요. 아직 입금 전인 분:`:`${terms(cur,c).dueDay}일 마감이 지났어요. 아직 입금 전인 분:`,unpaid.join(", "),``,`회비 ${won(terms(cur,c).dues)} · 마감 뒤에는 1주마다 연체료 ${won(terms(cur,c).lateFee)} ${artP("lateFee","제4조")}`.trim(),`입금할 때 메모에 ‘${mo} 회비’라고 적어주세요.`,ON_GH?`납부 현황: ${location.origin+location.pathname}`:""].filter((x,i,a)=>x!==""||a[i-1]!=="").join("\n").trim();
+    const text=[`[하나해 FC] ${mo} 회비 안내`,``,before?`마감은 ${terms(cur,c).dueDay}일이에요. 아직 입금 전인 분:`:`${terms(cur,c).dueDay}일 마감이 지났어요. 아직 입금 전인 분:`,unpaid.join(", "),``,`회비 ${won(terms(cur,c).dues)} · 마감 뒤에는 1주마다 연체료 ${won(terms(cur,c).lateFee)} ${artP("lateFee","제4조")}`.trim(),...(c.acct?.no?[`보낼 계좌: ${[c.acct.bank,c.acct.no,c.acct.name&&`(${c.acct.name})`].filter(Boolean).join(" ")}`]:[]),`입금할 때 메모에 ‘${mo} 회비’라고 적어주세요.`,ON_GH?`납부 현황: ${location.origin+location.pathname}`:""].filter((x,i,a)=>x!==""||a[i-1]!=="").join("\n").trim();
     try{ await navigator.clipboard.writeText(text); say("미납 안내 문구를 복사했어요. 단톡방에 붙여넣으면 돼요."); }catch(_){ window.prompt("복사해서 단톡방에 붙여넣으세요",text); } };
   const qs=$("#qShare"); if(qs){ if(ON_GH){ qs.lastChild.textContent="링크에 반영"; qs.onclick=()=>ghPublish(qs); } else qs.onclick=shareFile; }
   { const P=insights(rs,I).per, vals=[P.field,P.other,P.oneoff,Math.abs(P.left)], cols=[css("--accent"),"#8C9BC4","#C9D1E3",P.left>=0?css("--left"):css("--bad")];
@@ -1319,39 +1319,50 @@ function dues(rs){
   const mf=$("#memForm"); if(mf) mf.onsubmit=e=>{e.preventDefault(); const n=$("#mName").value.trim(); if(!n||cfg().members.some(m=>m.name===n))return; saveCfg({members:[...cfg().members,{name:n,active:true,since:$("#mSince").value||cur}]})};
 }
 
+// 보고할 기간: 달, 분기, 해. 분기와 해는 두 달 넘게 쌓였을 때만 골라요
+function repPeriods(ms){ const g=(key,lab)=>{ const o={}; ms.forEach(k=>(o[key(k)]??=[]).push(k)); return Object.entries(o).filter(([,L])=>L.length>1).map(([k,L])=>({k,label:lab(k),ms:L})); };
+  return {mon:ms.map(k=>({k,label:mLabel(k),ms:[k]})), qtr:g(k=>`${k.slice(0,4)}-Q${Math.ceil(k.slice(5)/3)}`,k=>`${k.slice(0,4)}년 ${k.slice(6)}분기`), yr:g(k=>k.slice(0,4),k=>`${k}년`)}; }
 function report(rs){
-  const c=cfg(); const ms=months(rs); const cur=ym(today());
-  if(!state.repMonth||!ms.includes(state.repMonth)){ const pm=addM(cur,-1); state.repMonth=today().getDate()<=7&&ms.includes(pm)?pm:cur; } // 달이 바뀐 첫 주에는 지난달 보고부터
-  const m=state.repMonth; const agg=monthAgg(rs); const a=agg[m]||{}; const mx=duesMatrix(rs);
-  let run=c.startBalance; for(const k of ms){ run+=Object.values(agg[k]||{}).reduce((s,v)=>s+v,0); if(k===m) break; }
-  const [y,mo]=m.split("-"); const L=`${Number(mo)}월`;
+  const c=cfg(); const ms=months(rs); const cur=ym(today()); const PP=repPeriods(ms), all=[...PP.mon,...PP.qtr,...PP.yr];
+  if(!all.some(p=>p.k===state.repMonth)){ const pm=addM(cur,-1); state.repMonth=today().getDate()<=7&&ms.includes(pm)?pm:cur; } // 달이 바뀐 첫 주에는 지난달 보고부터
+  const P=all.find(p=>p.k===state.repMonth), one=P.ms.length===1, m0=P.ms[0], m=P.ms.at(-1); const agg=monthAgg(rs), a={}; const mx=duesMatrix(rs);
+  P.ms.forEach(k=>Object.entries(agg[k]||{}).forEach(([n,v])=>a[n]=(a[n]||0)+v));
+  let run=c.startBalance, start=run; for(const k of ms){ if(k===m0) start=run; run+=Object.values(agg[k]||{}).reduce((s,v)=>s+v,0); if(k===m) break; }
+  const [y,mo]=m.split("-"), [y0,mo0]=m0.split("-"); const L=one?`${Number(mo)}월`:P.label;
   const inc=[["회비",a["회비"]],["연체료·벌금",(a["연체료/벌금"]||0)+(a["벌금"]||0)],["기타 수입",(a["기타수입"]||0)+(a["이자"]||0)]].filter(([,v])=>v);
   const out=Object.keys(a).filter(k=>OPEX.has(k)).map(k=>[k,-(a[k]||0)]).filter(([,v])=>v>0).sort((x,y)=>y[1]-x[1]);
   const uni=a["유니폼"]||0;
   const tin=inc.reduce((s,[,v])=>s+v,0), tout=out.reduce((s,[,v])=>s+v,0);
   const pc=paidCount(mx,m); const act=c.members.filter(x=>x.active!==false);
-  const unpaid=act.filter(x=>paidAmt(mx,x.name,m)<req(x.name,m)&&m>=(x.since||c.startMonth)).map(x=>x.name);
-  const adj=act.filter(x=>isAdj(x.name,m,c)).map(x=>x.name);
-  const guesses=rs.filter(r=>r._m===m&&r._guess).length;
+  const owe=act.map(x=>{ const K=P.ms.filter(k=>k>=(x.since||c.startMonth)&&paidAmt(mx,x.name,k)<req(x.name,k)); return {n:x.name,K,amt:K.reduce((s,k)=>s+req(x.name,k)-paidAmt(mx,x.name,k),0)}; }).filter(o=>o.K.length);
+  const unpaid=owe.map(o=>one?o.n:`${o.n}(${o.K.length}개월)`);
+  const late=k=>k<cur||today().getDate()>terms(cur,c).dueDay, lateO=owe.map(o=>{ const K=o.K.filter(late); return {K,amt:K.reduce((s,k)=>s+req(o.n,k)-paidAmt(mx,o.n,k),0)}; }).filter(o=>o.K.length); // 이미지에는 마감이 지난 미납만 세요
+  const need=act.reduce((s,x)=>s+P.ms.filter(k=>k>=(x.since||c.startMonth)&&req(x.name,k)>0).length,0), paid=need-owe.reduce((s,o)=>s+o.K.filter(k=>req(o.n,k)>0).length,0); // 낼 회비 몇 건 가운데 몇 건을 냈는지
+  const adj=one?act.filter(x=>isAdj(x.name,m,c)).map(x=>x.name):[];
+  const guesses=rs.filter(r=>P.ms.includes(r._m)&&r._guess).length;
   const f=n=>Math.round(n).toLocaleString("ko-KR")+"원";
-  const lines=[`[하나해 FC ${L} 회계 보고]`,`(${y}.${mo}.01 ~ ${y}.${mo}.${String(m===cur?today().getDate():new Date(+y,+mo,0).getDate()).padStart(2,"0")})`,"",
-    `■ 수입 ${f(tin)}`,...inc.map(([k,v])=>`  · ${k} ${f(v)}${k==="회비"?` (${pc}명)`:""}`),"",
+  const d2=n=>String(n).padStart(2,"0"), range=`${y0}.${mo0}.01 ~ ${y}.${mo}.${d2(m===cur?today().getDate():new Date(+y,+mo,0).getDate())}`;
+  const lines=[`[하나해 FC ${L} 회계 보고]`,`(${range})`,"",
+    `■ 수입 ${f(tin)}`,...inc.map(([k,v])=>`  · ${k} ${f(v)}${k==="회비"?(one?` (${pc}명)`:` (${paid}/${need}건)`):""}`),"",
     `■ 지출 ${f(tout)}`,...(out.length?out.map(([k,v])=>`  · ${k} ${f(v)}`):["  · 없음"]),
     ...(uni?["",`■ 유니폼 (걷은 돈과 낸 돈 차이) ${uni>0?"+":"−"}${f(Math.abs(uni))}`]:[]),"",
-    `■ ${m===cur?"현재":"월말"} 잔액 ${f(run)}`,"",
+    ...(one?[]:[`■ ${Number(mo0)}월 1일 잔액 ${f(start)}`]),
+    `■ ${m===cur?"현재":one?"월말":`${Number(mo)}월 말`} 잔액 ${f(run)}`,"",
     `■ ${L} 회비 미납 ${unpaid.length}명${unpaid.length?": "+unpaid.join(", "):""}`,
     ...(adj.length?[`■ 불참 조정(${f(terms(m,c).adjustAmt)}): ${adj.join(", ")}`]:[]),
     ...(guesses?["",`※ 메모 없는 거래 ${guesses}건은 추정해서 분류했어요. 틀린 게 있으면 총무에게 알려주세요.`]:[])];
-  const text=lines.join("\n");
+  const text=lines.join("\n"), opt=G=>G.map(p=>`<option value="${p.k}" ${p.k===P.k?"selected":""}>${p.label}</option>`).join("");
   $("#view").innerHTML=`
-  <div class="card"><h2>단톡방에 올릴 월말 회계 보고</h2>
-    <p class="note" style="margin-top:-4px">${CLUB.artOf(/회계/,"제11조")?`회칙 ${CLUB.artOf(/회계/,"제11조")}: `:""}총무는 매월 마지막 주에 수입과 지출을 단체 채팅방에 공개해요. 아래 글을 복사해서 그대로 올리면 돼요.</p>
-    <div class="toolbar"><label class="f" for="rm">월<select id="rm">${[...ms].reverse().map(k=>`<option value="${k}" ${k===m?"selected":""}>${mLabel(k)}</option>`).join("")}</select></label>
-      <button class="primary" id="copyRep" type="button">복사하기</button><span class="note" id="copyMsg"></span></div>
+  <div class="card"><h2>단톡방에 올릴 회계 보고</h2>
+    <p class="note" style="margin-top:-4px">${CLUB.artOf(/회계/,"제11조")?`회칙 ${CLUB.artOf(/회계/,"제11조")}: `:""}총무는 매월 마지막 주에 수입과 지출을 단체 채팅방에 공개해요. 글을 복사하거나 이미지 한 장으로 저장해서 올리면 돼요.</p>
+    <div class="toolbar"><label class="f" for="rm">기간<select id="rm"><optgroup label="월">${opt([...PP.mon].reverse())}</optgroup>${PP.qtr.length?`<optgroup label="분기">${opt([...PP.qtr].reverse())}</optgroup>`:""}${PP.yr.length?`<optgroup label="연">${opt([...PP.yr].reverse())}</optgroup>`:""}</select></label>
+      <button class="primary" id="copyRep" type="button">복사하기</button><button id="imgRep" type="button">이미지로 저장</button><span class="note" id="copyMsg"></span></div>
     <textarea id="repText" readonly style="width:100%;min-height:360px;font:inherit;font-size:13px;line-height:1.6;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">${esc(text)}</textarea>
-    ${guesses?`<p class="note">이 달에 추정 분류가 ${guesses}건 있어요. 올리기 전에 <a href="#ledger">거래내역</a>에서 확인하면 더 정확해요.</p>`:""}</div>`;
+    <p class="note">이미지에는 미납 인원과 금액만 들어가고 이름은 빠져요.</p>
+    ${guesses?`<p class="note">이 기간에 추정 분류가 ${guesses}건 있어요. 올리기 전에 <a href="#ledger">거래내역</a>에서 확인하면 더 정확해요.</p>`:""}</div>`;
   $("#rm").onchange=e=>{state.repMonth=e.target.value;render()};
   $("#copyRep").onclick=async()=>{ try{ await navigator.clipboard.writeText(text); $("#copyMsg").textContent="복사했어요."; }catch(_){ const t=$("#repText"); t.focus(); t.select(); $("#copyMsg").textContent="글이 선택됐어요. Ctrl+C(⌘C)로 복사해주세요."; } };
+  $("#imgRep").onclick=e=>CLUB.reportImg(e.currentTarget,{title:`${one?`${y}년 ${Number(mo)}월`:P.label} 결산`,range,inc,out,uni,tin,tout,start,end:run,now:m===cur,from:`${Number(mo0)}월 1일`,to:`${Number(mo)}월 말`,paid,need,oweN:lateO.length,oweAmt:lateO.reduce((s,o)=>s+o.amt,0),pre:P.ms.includes(cur)&&!late(cur)?terms(cur,c).dueDay:0,restName:a["취소/상쇄"]?"취소·상쇄":"",file:P.k});
 }
 
 function forecast(rs){
@@ -1558,6 +1569,8 @@ function settings(rs){
       <label class="f" for="sDue">회비 마감일 (매월)<input type="number" id="sDue" inputmode="numeric" min="1" max="28" value="${c.dueDay}" ${dis}></label>
       <label class="f" for="sLate">연체료 (1주당)<input type="number" id="sLate" inputmode="numeric" step="any" value="${c.lateFee}" ${dis}></label>
     </div><a class="btn wide" href="#finecfg/settings" style="margin-top:14px">벌금과 알림 기준 바꾸기</a></div>
+    <div class="card"><h2>입금 계좌</h2><p class="note" style="margin-top:-4px">적어두면 회비나 벌금을 낼 회원에게 계좌와 복사 버튼이 보여요. 앱 주소를 아는 사람은 누구나 볼 수 있어요.</p>
+      <form class="form" id="acForm" style="grid-template-columns:1fr"><label class="f" for="acBank">은행<input id="acBank" maxlength="20" placeholder="예: 토스뱅크" value="${esc(c.acct?.bank||"")}" ${dis}></label><label class="f" for="acNo">계좌번호<input id="acNo" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="숫자와 -" value="${esc(c.acct?.no||"")}" ${dis}></label><label class="f" for="acName">받는 사람<input id="acName" maxlength="20" placeholder="통장에 찍히는 이름" value="${esc(c.acct?.name||"")}" ${dis}></label><button type="submit" ${dis}>계좌 저장</button></form></div>
     <div class="card"><h2>장부 계산</h2><div class="grid" style="gap:12px">
       <label class="f" for="sStart">시작 잔액<input type="number" id="sStart" step="1" value="${c.startBalance}" ${dis}><span class="note">첫 거래 전에 통장에 있던 돈</span></label>
       <label class="f" for="sMonth">장부 시작 월<input type="month" id="sMonth" value="${c.startMonth}" ${dis}></label>
@@ -1585,6 +1598,10 @@ function settings(rs){
   on("#sDue","dueDay",day(1,28),"마감일은 1일에서 28일 사이로 적어주세요.",term("dueDay")); // 몇 월부터 바뀌는지 묻고 회칙 글도 같이 고쳐요
   on("#sNext","nextDay",day(15,31),"넘기는 날은 15일에서 31일 사이로 적어주세요.",put("nextDay")); on("#sStart","startBalance",v=>Number.isInteger(v)&&Math.abs(v)<=1e9,"시작 잔액을 숫자로 적어주세요.",put("startBalance"));
   on("#sMonth","startMonth",mon(ym(today())),"장부 시작 월은 이번 달이나 그 전으로 골라주세요.",put("startMonth")); on("#sLateFrom","lateFrom",mon("2099-12"),"연체료를 시작할 달을 골라주세요.",put("lateFrom"));
+  $("#acForm").onsubmit=async e=>{ e.preventDefault(); const bank=$("#acBank").value.trim(), no=$("#acNo").value.trim().replace(/\s+/g,""), name=$("#acName").value.trim();
+    if(!no){ if(!cfg().acct) return say("계좌번호를 적어주세요.","bad"); await saveCfg({acct:null}); say("계좌를 지웠어요."); return render(); } // 계좌번호를 비우고 저장하면 지워요
+    if(!/^\d[\d-]{5,22}\d$/.test(no)) return say("계좌번호는 숫자와 -만 적어주세요.","bad");
+    await saveCfg({acct:{bank,no,name}}); say("계좌를 저장했어요. 회비 낼 회원에게 보여요."); render(); };
   const gf=$("#ghForm"); if(gf) gf.onsubmit=async e=>{e.preventDefault(); const t=$("#ghTok").value.trim(); const pwEl=$("#ghPw");
     if(pwEl&&!(await loginWith(pwEl.value))){ say("관리자 비밀번호가 맞지 않아요.","bad"); return; }
     const k=tokKey(); if(!k){ say("이 브라우저에서는 토큰을 잠글 수 없어요.","bad"); return; }

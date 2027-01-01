@@ -398,3 +398,6 @@ body.hasnav .wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom))!import
 .page>:empty{display:none} .page>:empty+*{margin-top:0!important}
 .fchero .banner{margin:14px 0 0}
 @media (prefers-reduced-motion:no-preference){body.hasnav:not(.locked) #navb{animation:nvup .24s ease-out} @keyframes nvup{from{transform:translateY(100%)}}}
+/* 보낼 계좌 */
+.acct{display:flex;align-items:center;gap:10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px} .acct>div{flex:1;min-width:0;display:grid;gap:1px} .acct b{font:600 16px var(--mono);overflow-wrap:anywhere} .acct .note{margin:0;font-size:12.5px} .acct button{flex:none}
+.repimg{display:block;width:100%;max-height:62dvh;object-fit:contain;border-radius:10px;margin:8px 0 4px}
