@@ -221,4 +221,37 @@ update club.matches set nudged=1 where id=(select b from g1); create temp table 
 select club_cfg('kkkkkkkkkkkkkkkkkkkkkkkk','{"gapHours":3}');
 select pg_temp.ok((select m.nudges<>o.nudges and m.nudges=(club.plan(m.deadline,m.kickoff))[1:3] and m.fine_at=(club.plan(m.deadline,m.kickoff))[4] from club.matches m join g2 o using(id) where id=(select a from g1)),'독려 간격은 열린 시합에 바로 적용');
 select pg_temp.ok((select bool_and(m.nudges=o.nudges and m.fine_at=o.fine_at) from club.matches m join g2 o using(id) where m.nudged>0 or m.fined or m.cancelled or m.deadline<=now()),'독려가 시작된 시합은 그대로');
+
+-- 일정만 공지: 당일에도 되고, 마감·독려·벌금이 없고, 전술과 라인업은 못 온다고 한 사람만 빼고 모두에게
+delete from club.notifs where true; update club.members set active=true,gone=false where name in('가','나','다'); update club.members set active=false,gone=false where name='라';
+create temp table n1 as select club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('kickoff',now()+interval '2 hours','notice',true,'opponent','급한팀','memo',E'30분 전\n집합','venue',jsonb_build_object('name','구장'))) id;
+select pg_temp.ok((select notice and fined and nudges='{}' and deadline=kickoff and told_n=(select count(*) from club.members where not gone) from club.matches where id=(select id from n1)),'2시간 뒤 시합도 일정만 공지로 등록');
+select pg_temp.ok((select count(*)=(select count(*) from club.members where not gone) and bool_and(kind='sched' and body like '% · 구장 · vs 급한팀 · 30분 전 집합%') from club.notifs where match=(select id from n1)),'쉬는 선수까지 모두에게 공지');
+select pg_temp.ok((select body not like '%눌러 주세요%' from club.notifs where member='라' and kind='sched') and (select body like '%눌러 주세요.' from club.notifs where member='가' and kind='sched'),'쉬는 선수에게는 답해 달라고 안 함');
+select pg_temp.ok(club_match_tell('kkkkkkkkkkkkkkkkkkkkkkkk',(select id from n1),'all',E'30분 전 집합')=0,'같은 공지를 바로 두 번 보내지 않음');
+select pg_temp.ok(club_match_tell('kkkkkkkkkkkkkkkkkkkkkkkk',(select id from n1),'all','장소 변경')=(select count(*) from club.members where not gone),'내용이 다르면 다시 보냄');
+select pg_temp.ok(pg_temp.err($$select club_match_tell('nope',(select id from n1),'all','')$$)='ADMIN','임원 아니면 공지 못 보냄');
+select pg_temp.ok(pg_temp.err($$select club_match_tell('kkkkkkkkkkkkkkkkkkkkkkkk',(select id from n1),'x','')$$)='BAD','받는 사람 값이 틀리면 거절');
+select club_pin_reset('kkkkkkkkkkkkkkkkkkkkkkkk',n) from unnest(array['가','다']) n; create temp table nt as select club_login('가','1234')->>'token' a, club_login('다','1234')->>'token' c;
+select club_vote((select a from nt),(select id from n1),'no',''); select club_vote((select c from nt),(select id from n1),'no',''); select club_vote((select c from nt),(select id from n1),'yes','');
+select pg_temp.ok((select choice='yes' and not late from club.votes where member='다' and match=(select id from n1)),'시작 전까지 답을 바꿀 수 있음');
+select pg_temp.ok((select count(*)=0 from club.notifs where member='다' and match=(select id from n1) and kind='sched' and read_at is null),'답하면 공지는 읽음');
+select pg_temp.ok(club_match_tell('kkkkkkkkkkkkkkkkkkkkkkkk',(select id from n1),'wait','확인')=(select count(*) from club.members m where active and not exists(select 1 from club.votes where match=(select id from n1) and member=m.name)),'답 안 한 사람에게만');
+select pg_temp.ok(not exists(select 1 from club.squad((select id from n1)) s where s in('가','라')) and exists(select 1 from club.squad((select id from n1)) s where s='나'),'뛸 사람: 불참과 쉬는 선수만 빠짐');
+select pg_temp.ok(club_match_tell('kkkkkkkkkkkkkkkkkkkkkkkk',(select id from n1),'all','장소 변경')=0,'그사이 답한 사람에게도 같은 공지가 또 가지 않음');
+create temp table t9 as select club_tactic_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('match',(select id from n1),'title','급한 전술','scene','{}'::jsonb,'secs',10)) id;
+select pg_temp.ok(club_tactic_publish('kkkkkkkkkkkkkkkkkkkkkkkk',array[(select id from t9)],now()+interval '1 hour')=(select count(*) from club.squad((select id from n1))),'전술 알림은 뛸 사람 모두에게');
+select pg_temp.ok(club_lineup('kkkkkkkkkkkkkkkkkkkkkkkk',(select id from n1),'{"size":11,"q":[{"f":"4-4-2","p":["나"]}]}',true)=(select count(*) from club.squad((select id from n1))),'라인업 알림도 같음');
+update club.tactics set due_at=now()-interval '1 minute' where id=(select id from t9); create temp table f9 as select count(*) n from club.fines; select club.tick();
+select pg_temp.ok((select count(*) from club.fines where match=(select id from n1))=0 and (select closed from club.tactics where id=(select id from t9)),'전술을 안 봐도 벌금 없음');
+update club.matches set kickoff=now()-interval '1 hour',deadline=now()-interval '1 hour' where id=(select id from n1); select club.tick();
+select pg_temp.ok((select count(*) from club.fines where match=(select id from n1))=0 and not exists(select 1 from club.notifs where match=(select id from n1) and kind='nudge'),'지나도 독려와 벌금이 없음');
+select pg_temp.ok(pg_temp.err($$select club_match_tell('kkkkkkkkkkkkkkkkkkkkkkkk',(select id from n1),'all','')$$)='CLOSED','끝난 시합은 공지 못 보냄');
+-- 투표 받던 시합을 급하게 당겨서 공지로, 다시 투표로
+create temp table n2 as select club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('kickoff',now()+interval '6 days','deadline',now()+interval '3 days')) id;
+select pg_temp.ok((select not notice and array_length(nudges,1)=3 from club.matches where id=(select id from n2)) and not exists(select 1 from club.notifs where match=(select id from n2) and kind='sched'),'투표 시합은 예전 그대로');
+select club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('id',(select id from n2),'kickoff',now()+interval '3 hours','notice',true));
+select pg_temp.ok((select notice and fined and nudges='{}' from club.matches where id=(select id from n2)) and exists(select 1 from club.notifs where match=(select id from n2) and title='시합 일정이 바뀌었어요' and member='라'),'투표 시합을 공지로 바꿈');
+select club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('id',(select id from n2),'kickoff',now()+interval '6 days','deadline',now()+interval '3 days'));
+select pg_temp.ok((select not notice and not fined and array_length(nudges,1)=3 from club.matches where id=(select id from n2)) and exists(select 1 from club.notifs where match=(select id from n2) and title='시합 투표가 열렸어요'),'공지를 투표로 바꿈');
 rollback;
