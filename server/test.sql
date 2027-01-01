@@ -169,4 +169,37 @@ select pg_temp.ok(pg_temp.err($$select club_foe_set('nope','형컴fc','{}')$$)='
 select club_foe_set('cccccccccccccccccccccccc','형컴fc','{"en":"HYUNGCOM FC","logo":"data:image/webp;base64,AAAA"}'); select club_foe_set('cccccccccccccccccccccccc','형컴fc','{"en":"HYUNGCOM"}');
 select pg_temp.ok(club_foe((select t from tk where n='가'),'','형컴fc')='data:image/webp;base64,AAAA' and club_state((select t from tk where n='가'),'')->'foes'='{"형컴fc":{"en":"HYUNGCOM","has":true}}','이름만 바꿔도 로고는 남음');
 select club_foe_set('cccccccccccccccccccccccc','형컴fc','{"logo":null}'); select pg_temp.ok(club_foe((select t from tk where n='가'),'','형컴fc') is null,'로고 빼기'); select pg_temp.ok(pg_temp.err($$select club_foe('nope','nope','형컴fc')$$)='LOGIN','로그인해야 로고가 보임');
+-- 임원 지정: 총무(비밀번호)만 지정하고, 지정된 임원은 자기 로그인으로 임원 일을 해요
+update club.settings set admin_hash=club.h('kkkkkkkkkkkkkkkkkkkkkkkk'); update club.members set officer=(name='가'),appointed=false,locked_until=null,tries=0; delete from club.notifs;
+create temp table t1 as select n,(select t from tk where tk.n=q.n order by 1 limit 1) t from unnest(array['가','나','다']) q(n);
+insert into club.members(name) values('신입') on conflict do nothing;
+select pg_temp.ok(pg_temp.err(format($$select club_appoint(%L,'다',true)$$,(select t from t1 where n='다')))='ADMIN','회원은 스스로 임원이 못 됨');
+select pg_temp.ok(pg_temp.err($$select club_appoint('kkkkkkkkkkkkkkkkkkkkkkkk','신입',true)$$)='JOIN','번호를 안 정한 사람은 지정 못 함');
+select pg_temp.ok(not club.is_admin((select t from t1 where n='다')),'지정 전에는 임원이 아님');
+select club_appoint('kkkkkkkkkkkkkkkkkkkkkkkk','다',true); select club_appoint('kkkkkkkkkkkkkkkkkkkkkkkk','다',true);
+select pg_temp.ok((select count(*)=1 from club.notifs where kind='officer' and member='다'),'지정 알림은 한 번');
+select pg_temp.ok(club.is_admin((select t from t1 where n='다')) and not club.is_key((select t from t1 where n='다')) and not club.is_admin((select t from t1 where n='나')),'지정된 사람만 임원');
+select pg_temp.ok((select (x->>'admin')::boolean and not (x->>'key')::boolean and not exists(select 1 from jsonb_array_elements(x->'dues') q where q->>'member'<>'다') from (select club_state((select t from t1 where n='다'),(select t from t1 where n='다')) x) y),'임원 화면은 열리고 남의 회비 줄은 안 감');
+select pg_temp.ok(not (select officer from club.members where name='다'),'임원 로그인은 총무 표시가 안 붙음');
+select pg_temp.ok(pg_temp.err(format($$select club_cfg(%L,'{}')$$,(select t from t1 where n='다')))='none','임원은 벌금 기준을 고침');
+select pg_temp.ok((select bool_and(pg_temp.err(format(q,(select t from t1 where n='다')))='OWNER') from unnest(array[$$select club_members(%L,'[{"name":"다"}]')$$,$$select club_pin_reset(%L,'가')$$,$$select club_dues_sync(%L,'[]',now())$$,$$select club_dues_set(%L,'가','{2027-01}','paid')$$,$$select club_rotate(%L,'zzzzzzzzzzzzzzzzzzzzzzzz')$$,$$select club_appoint(%L,'나',true)$$]) q),'명단·번호·회비·비밀번호·지정은 총무만');
+select pg_temp.ok((select x->'care'->'officers'='["가","다"]' from (select club_state('','kkkkkkkkkkkkkkkkkkkkkkkk') x) y),'임원 이름이 현황에 보임');
+delete from club.notifs; select club.tell_officers('t','t','','#'); select club.tell_keys('k','k','','#');
+select pg_temp.ok((select count(*) filter(where kind='t')=2 and count(*) filter(where kind='k')=1 from club.notifs),'임원 알림은 둘 다, 장부 알림은 총무만');
+update club.dues set paid=false,amount=20000,claimed_at=null,due=current_date-3; insert into club.dues(member,month,amount,late,due,paid) values('가','2026-01',20000,0,current_date-3,false) on conflict do nothing;
+select pg_temp.ok(array_to_string(club.todo(now()),',') like '%회비 미납%' and coalesce(array_to_string(club.todo(now(),false),','),'') not like '%회비 미납%','임원 현황에는 회비가 없음');
+delete from club.notifs; update club.settings set digest_at=null,checked_at=now(),cfg=cfg||'{"digest":"daily","digestHour":9}'; select club.digest_tick('2027-03-01 10:00+09');
+select pg_temp.ok((select count(*)=2 and count(distinct member)=2 from club.notifs where kind='digest'),'현황 알림은 한 사람에 한 번');
+do $$ begin for i in 1..8 loop perform club_login('다','0000'); end loop; end $$;
+select pg_temp.ok((select locked_until>now()+interval '2 hours' from club.members where name='다'),'임원 번호는 3시간 잠김');
+select club_members('kkkkkkkkkkkkkkkkkkkkkkkk','[{"name":"가"},{"name":"나"},{"name":"다","active":false}]');
+select pg_temp.ok(not club.is_admin((select t from t1 where n='다')) and not (select appointed from club.members where name='다'),'쉬게 하면 임원도 풀림');
+select club_appoint('kkkkkkkkkkkkkkkkkkkkkkkk','나',true); select club_pin_reset('kkkkkkkkkkkkkkkkkkkkkkkk','나');
+select pg_temp.ok(not (select appointed from club.members where name='나'),'번호를 초기화하면 임원도 풀림');
+-- 독려 간격을 바꾸면 투표가 안 끝난 시합만 일정이 바뀜
+create temp table g1 as select club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('kickoff',date_trunc('day',now())+interval '9 days 20 hours','deadline',date_trunc('day',now())+interval '5 days 9 hours')) a, club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('kickoff',date_trunc('day',now())+interval '12 days 20 hours','deadline',date_trunc('day',now())+interval '8 days 9 hours')) b;
+update club.matches set nudged=1 where id=(select b from g1); create temp table g2 as select id,nudges,fine_at from club.matches;
+select club_cfg('kkkkkkkkkkkkkkkkkkkkkkkk','{"gapHours":3}');
+select pg_temp.ok((select m.nudges<>o.nudges and m.nudges=(club.plan(m.deadline,m.kickoff))[1:3] and m.fine_at=(club.plan(m.deadline,m.kickoff))[4] from club.matches m join g2 o using(id) where id=(select a from g1)),'독려 간격은 열린 시합에 바로 적용');
+select pg_temp.ok((select bool_and(m.nudges=o.nudges and m.fine_at=o.fine_at) from club.matches m join g2 o using(id) where m.nudged>0 or m.fined or m.cancelled or m.deadline<=now()),'독려가 시작된 시합은 그대로');
 rollback;
