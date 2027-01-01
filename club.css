@@ -298,7 +298,10 @@ button,a,summary,label,select{touch-action:manipulation} button,summary,nav a,.c
 /* 11px보다 작은 글자는 쓰지 않아요 */
 button small,a small,.stat small{font-size:max(11.5px,.82em)} .grid .mh small,th.mh small{font-size:11px!important} .cell,.cell .ab,.ab{font-size:11px!important} .dz{font-size:11px!important} .donut .dc span{font-size:11px!important}
 .chip small{font-size:11px}
-.f2:has(input[type=date]){grid-template-columns:1.35fr 1fr} input[type=date],input[type=time]{min-width:0;padding-left:10px;padding-right:8px} input::-webkit-calendar-picker-indicator{margin-left:2px}
+.f2:has(input[type=date]){grid-template-columns:1.35fr 1fr} /* 아이폰은 날짜·시각 칸을 정해진 너비보다 넓게 그려서 옆 칸을 덮어요. 기본 모양을 끄고 칸 안에 가둬요 */
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%;padding-left:10px;padding-right:8px}
+input::-webkit-date-and-time-value{margin:0;min-width:0;text-align:left}
+.f2>*{min-width:0} input::-webkit-calendar-picker-indicator{margin-left:2px}
 #view .grid>*,#view .card,.donutwrap>*,.herostats>*{min-width:0} .sr{left:0;top:auto}
 @media (max-width:340px){ .donutwrap{gap:12px} .stackleg{font-size:12.5px} .squad th,.squad td{padding:0 4px} .squad td:first-child,.squad th:first-child{padding-left:12px!important} .squad td:last-child,.squad th:last-child{padding-right:10px!important} }
 /* 시합 카드: 상대 팀 먼저, 남은 날은 작게 */
