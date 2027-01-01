@@ -111,7 +111,9 @@ let refreshing=null;
 function refresh(){ return refreshing||(refreshing=(async()=>{ try{ if(REMOTE&&!tok()&&!(editable()&&tokKey())){ S=null; names=await call("club_names"); } else { S=await call("club_state",{token:tok(),admin:akey()}); if(!S.me&&!names) names=await call("club_names"); if(REMOTE&&own()) syncMembers(); } err=""; }
     catch(e){ if(e.message==="LOGIN"){ LS.set("hhfc-token",null); S=null; try{ names=await call("club_names"); err=""; }catch(_){ err="net"; } } else { err="net"; console.warn(e); } } finally{ booted=true; refreshing=null; } render(); })()); }
 function syncMembers(){ const w=cfg().members.map(m=>({name:m.name,active:m.active!==false})), a=JSON.stringify(w.map(x=>[x.name,x.active]).sort()), b=JSON.stringify(S.members.map(x=>[x.name,x.active]).sort()); // 장부 명단이 기준이에요
-  if(!w.length||a===b||a===LS.get("hhfc-synced")) return; LS.set("hhfc-synced",a); adm("club_members",{d:w}).then(()=>{ setTimeout(refresh,100); }).catch(()=>LS.set("hhfc-synced",null)); }
+  if(!w.length||a===b||a===LS.get("hhfc-synced")) return; LS.set("hhfc-synced",a); staleLedger().then(old=>{ if(old) return LS.set("hhfc-synced",null); return adm("club_members",{d:w}).then(()=>{ setTimeout(refresh,100); }); }).catch(()=>LS.set("hhfc-synced",null)); }
+// 이 기기의 장부가 링크에 올라간 것보다 옛것이면 그 명단으로 서버를 바꾸지 않아요 (새로 넣은 회원이 휴면이 돼요)
+async function staleLedger(){ if(!/\.github\.io$/.test(location.hostname)) return false; const t=await (await fetch(location.pathname,{cache:"no-store"})).text(), at=(t.match(/__SEED=\{"at":"([^"]+)"/)||[])[1]; if(!at) throw 0; return at>(db?.localAt?.()||""); }
 // 서버 처음 연결: 처음 비밀번호 그대로면 새 비밀번호까지 한 번에 정해요. 안 되면 이유를 칸 안에 남겨요
 let cdMsg="", cdKeep=""; const DEFPW="e131d6780329984f4428f5fe3747d5016c4437a9a164dc073db94879ee21598d", defPw=()=>cfg().pinHash===DEFPW;
 async function connect(code,np){ cdKeep=code; cdMsg=""; const fail=t=>{ cdMsg=t; cdKeep=$("#cd")?.code?.value.trim()||code; render(); };
