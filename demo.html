@@ -1201,7 +1201,7 @@ function bindRowControls(){
     box.onsubmit=async ev=>{ev.preventDefault(); try{await patchTx(id,{memo:inp.value.trim()});}catch(_){} }; });
   document.querySelectorAll("button[data-mfix]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mfix, t=state.tx.get(id); const td=b.closest("td"); if(!t||td.querySelector(".memoform")) return;
     const box=document.createElement("form"); box.className="form memoform"; box.style.flexWrap="wrap";
-    box.innerHTML='<input type="date" aria-label="날짜" required style="flex:1 1 130px"><input aria-label="내용" maxlength="30" required style="flex:1 1 110px"><input type="number" aria-label="금액 (나간 돈은 −)" step="100" required style="flex:1 1 100px"><button class="small primary" type="submit">저장</button><button class="small" type="button">취소</button>';
+    box.innerHTML='<input type="date" aria-label="날짜" required style="flex:1 1 130px"><input aria-label="내용" maxlength="30" required style="flex:1 1 110px"><input type="number" aria-label="금액 (나간 돈은 −)" step="any" required style="flex:1 1 100px"><button class="small primary" type="submit">저장</button><button class="small" type="button">취소</button>';
     td.appendChild(box); const [iD,iN,iA]=box.querySelectorAll("input"); iD.value=t.t.slice(0,10); iN.value=t.name||""; iA.value=t.amt;
     box.querySelector("button[type=button]").onclick=()=>box.remove();
     box.onsubmit=async ev=>{ev.preventDefault(); const amt=Number(iA.value); if(!amt) return; try{await patchTx(id,{t:iD.value+t.t.slice(10),name:iN.value.trim(),amt});}catch(_){} }; });
@@ -1551,7 +1551,7 @@ function settings(rs){
       <div class="chips">${MEMO_WORDS.map(([c,w])=>`<span class="chip mute">${esc(w[0])} → ${esc(c)}</span>`).join("")}</div>
       <p class="note">2만원 입금은 메모가 없어도 회비로 들어가요.</p></div>
     <div class="card"><h2>기본 설정</h2><div class="grid" style="gap:12px">
-      <label class="f" for="sDues">월 회비<input type="number" id="sDues" step="1000" value="${c.dues}" ${dis}></label>
+      <label class="f" for="sDues">월 회비<input type="number" id="sDues" step="any" value="${c.dues}" ${dis}></label>
       <label class="f" for="sStart">시작 잔액<input type="number" id="sStart" step="1" value="${c.startBalance}" ${dis}><span class="note">첫 거래 전에 통장에 있던 돈</span></label>
       ${STANDALONE?`<p class="note" style="margin:0">${ON_GH?"바꾼 내용은 몇 초 뒤 링크에 자동으로 반영돼요. 예전 버전은 GitHub에 모두 남아 있어서 되돌릴 수 있어요.":"이 장부는 파일 하나로 돌아가요. 업로드한 뒤 홈의 <b>파일 저장</b>을 누르면 최신 데이터가 든 새 파일이 생겨요. 그 파일이 곧 백업이고 팀원 공유용이에요."}</p>`:""}
       ${ON_GH?`<h2 style="margin:8px 0 0">링크 반영용 GitHub 토큰</h2>
@@ -1564,8 +1564,8 @@ function settings(rs){
       <h2 style="margin:8px 0 0">회칙</h2>
       <label class="f" for="sDue">회비 마감일 (매월)<input type="number" id="sDue" min="1" max="28" value="${c.dueDay}" ${dis}></label>
       <label class="f" for="sNext">다음 달 회비로 넘기는 날<input type="number" id="sNext" min="15" max="31" value="${c.nextDay||25}" ${dis}><span class="note">이 날부터 들어온 회비는 다음 달 몫으로 세요</span></label>
-      <label class="f" for="sLate">연체료 (1주당)<input type="number" id="sLate" step="1000" value="${c.lateFee}" ${dis}></label>
-      <label class="f" for="sAdj">불참 조정 회비<input type="number" id="sAdj" step="1000" value="${c.adjustAmt}" ${dis}></label>
+      <label class="f" for="sLate">연체료 (1주당)<input type="number" id="sLate" step="any" value="${c.lateFee}" ${dis}></label>
+      <label class="f" for="sAdj">불참 조정 회비<input type="number" id="sAdj" step="any" value="${c.adjustAmt}" ${dis}></label>
       <label class="f" for="sLateFrom">연체료 적용 시작 월<input type="month" id="sLateFrom" value="${c.lateFrom}" ${dis}><span class="note">이 달 회비부터 연체료를 계산해요</span></label>
     </div></div>
   </div>`;
