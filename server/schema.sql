@@ -27,6 +27,7 @@ create table if not exists club.matches(
   nudged int not null default 0, fined boolean not null default false, cancelled boolean not null default false,
   attend jsonb not null default '{}'::jsonb, created_at timestamptz not null default now());
 alter table club.matches add column if not exists lineup jsonb; -- {size,q:[{f,p:[이름]}],guests,pub} 쿼터별 라인업. pub이 없으면 임원만 봐요
+alter table club.matches add column if not exists result_told boolean not null default false; -- 결과가 나왔다고 선수들에게 알렸는지
 alter table club.matches add column if not exists result jsonb; -- {us,them,goals:[{n,a}],mom,note}
 create table if not exists club.foes(name text primary key, en text not null default '', logo text, updated_at timestamptz not null default now()); alter table club.foes enable row level security; -- 상대 팀 로고와 영어 이름. 한 번 넣으면 다음 시합에도 써요
 create table if not exists club.votes(match uuid references club.matches on delete cascade, member text references club.members on delete cascade,
@@ -422,9 +423,16 @@ declare i uuid:=nullif(d->>'id','')::uuid; ko timestamptz:=(d->>'kickoff')::time
 create or replace function public.club_match_cancel(admin text, m uuid) returns void language plpgsql security definer set search_path='' as $$ begin
   perform club.need_admin(admin); update club.matches set cancelled=true where id=m and not cancelled;
   if found then update club.asks set status='cancel',decided_at=now() where match=m and fine is null and status='open'; insert into club.notifs(member,kind,title,body,url,match) select name,'vote','시합이 취소됐어요',club.when_ko(x.kickoff)||' 시합은 하지 않아요.','#match/'||m,m from club.members, club.matches x where active and x.id=m; perform club.kick(); end if; end $$;
-create or replace function public.club_result(admin text, m uuid, d jsonb) returns void language plpgsql security definer set search_path='' as $$ begin perform club.need_admin(admin);
+-- 결과를 처음 저장하면 쉬는 선수까지 모두에게 알려요. 고칠 때는 tell이 true일 때만 다시 알려요
+drop function if exists public.club_result(text,uuid,jsonb);
+create or replace function public.club_result(admin text, m uuid, d jsonb, tell boolean default null) returns void language plpgsql security definer set search_path='' as $$ declare x club.matches; u int:=(d->>'us')::int; t int:=(d->>'them')::int; begin perform club.need_admin(admin);
   if pg_column_size(d)>8000 then raise exception 'BIG'; end if;
-  update club.matches set result=d where id=m; if not found then raise exception 'NONE'; end if; end $$;
+  select * into x from club.matches where id=m for update; if not found then raise exception 'NONE'; end if; update club.matches set result=d where id=m;
+  if coalesce(tell,not x.result_told) and u is not null and t is not null and not x.cancelled and x.kickoff<=now() then
+    update club.matches set result_told=true where id=m;
+    insert into club.notifs(member,kind,title,body,url,match) select name,'result',case when x.result_told then '경기 결과를 고쳤어요' else '경기 결과가 나왔어요' end,
+      concat_ws(' · ','하나해FC '||u||' - '||t||coalesce(' '||nullif(x.opponent,''),''),case when u>t then '승리' when u=t then '무승부' else '패배' end,'MOM '||nullif(d->>'mom',''))||'. 눌러서 확인해 주세요.','#result/'||m,m from club.members where not gone;
+    perform club.kick(); end if; end $$;
 create or replace function public.club_foe(token text, admin text, n text) returns text language plpgsql stable security definer set search_path='' as $$ begin
   if club.who(token) is null and not club.is_admin(admin) then raise exception 'LOGIN'; end if; return (select logo from club.foes where name=n); end $$;
 create or replace function public.club_foe_set(admin text, n text, d jsonb) returns void language plpgsql security definer set search_path='' as $$ declare l text:=nullif(d->>'logo',''); begin perform club.need_admin(admin);

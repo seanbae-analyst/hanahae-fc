@@ -69,7 +69,15 @@ select pg_temp.ok((select count(*)=0 from club.fines where member='가'),'지각
 select pg_temp.ok((select count(*)=5 from club.rules),'회칙 첫 조항');
 select club_rule_save('aaaaaaaaaaaaaaaaaaaaaaaa',jsonb_build_object('id',(select id from club.rules where ord=4),'title','제4조','body','바뀐 내용'),true);
 select pg_temp.ok((select body like '회비는%' from club.rule_log where act='edit'),'고치기 전 내용이 남음');
+-- 결과 알림
+create temp table k0 as select kickoff k from club.matches where id=(select id from mm); update club.matches set kickoff=now()+interval '1 day' where id=(select id from mm);
+select club_result('aaaaaaaaaaaaaaaaaaaaaaaa',(select id from mm),'{"us":1,"them":1}'); select pg_temp.ok(not exists(select 1 from club.notifs where kind='result'),'시합 전에는 결과 알림 안 감'); update club.matches set kickoff=now()-interval '2 hours' where id=(select id from mm);
+select club_result('aaaaaaaaaaaaaaaaaaaaaaaa',(select id from mm),'{"us":1,"them":1}',false); select pg_temp.ok(not exists(select 1 from club.notifs where kind='result'),'알리지 않고 저장');
 select club_result('aaaaaaaaaaaaaaaaaaaaaaaa',(select id from mm),'{"us":3,"them":1}');
+select pg_temp.ok((select count(*)=(select count(*) from club.members where not gone) and count(distinct member)=count(*) and bool_and(title='경기 결과가 나왔어요' and body like '하나해FC 3 - 1%승리%' and url='#result/'||(select id from mm)) and bool_or(member='라') from club.notifs where kind='result'),'결과를 저장하면 쉬는 선수까지 모두에게');
+select club_result('aaaaaaaaaaaaaaaaaaaaaaaa',(select id from mm),'{"us":3,"them":2,"mom":"가"}'); select pg_temp.ok((select count(*)=(select count(*) from club.members where not gone) from club.notifs where kind='result'),'고쳐도 또 안 울림');
+select club_result('aaaaaaaaaaaaaaaaaaaaaaaa',(select id from mm),'{"us":2,"them":2,"mom":"가"}',true); select pg_temp.ok((select count(*)=(select count(*) from club.members where not gone) and bool_and(body like '하나해FC 2 - 2%무승부 · MOM 가.%') from club.notifs where title='경기 결과를 고쳤어요'),'체크하면 고친 결과를 다시 알림');
+select pg_temp.ok(pg_temp.err($$select club_result('nope',(select id from mm),'{"us":9,"them":0}',true)$$)='ADMIN','임원만 결과 저장'); delete from club.notifs where kind='result'; update club.matches set kickoff=(select k from k0) where id=(select id from mm);
 select pg_temp.ok(jsonb_typeof(club_state((select t from tk where n='가'),null)->'matches'->0->'votes')='object','상태 조회');
 select pg_temp.ok(pg_temp.err(format($$select club_sub(%L,'{"endpoint":"http://169.254.169.254/"}')$$,(select t from tk where n='가')))='BAD','엉뚱한 주소로는 푸시 안 보냄');
 select pg_temp.ok(not has_function_privilege('anon','club_push_take(text)','execute') and has_function_privilege('anon','club_vote(text,uuid,text,text)','execute') and not has_schema_privilege('anon','club','usage'),'권한');
