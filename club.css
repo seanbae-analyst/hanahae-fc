@@ -365,3 +365,31 @@ body.onhub .crest #adminBtn{order:-1} body.onhub:not(.locked) .crest{margin-bott
 .npv{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--bg);border:1px solid var(--line)} .npv img{border-radius:9px;flex:none} .npv span{display:grid;gap:2px;min-width:0} .npv b{font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.4} .npv small{font-size:13px;color:var(--muted);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 #mf .segm.two{margin-bottom:0} #mf .segm.two button{min-height:44px;font-size:14.5px} #mf .segm.two+.note{margin:-4px 2px 2px}
 .sayc .note{margin:0 0 12px} .sayc button,button.now{display:inline-flex;align-items:center;justify-content:center;gap:8px} button.now{margin-top:10px;width:100%;min-height:48px;border-radius:14px} .card>[data-copy]{margin-top:14px} .sayc button+.note{margin:12px 0 0}
+
+/* ───────── 옆으로 넘기는 탭 ───────── */
+.ptabs{position:sticky;top:var(--crestH,64px);z-index:9;display:grid;grid-template-columns:repeat(var(--n),1fr);margin:6px -12px 0!important;padding:0 12px} .ptabs.stuck{background:var(--bg)}
+.ptabs::after{content:"";position:absolute;left:12px;right:12px;bottom:0;border-bottom:1px solid var(--line)}
+.ptabs button{min-height:46px;padding:0 4px;border:0!important;border-radius:0;background:none!important;box-shadow:none;color:var(--muted);font-size:15px;font-weight:600;white-space:nowrap;transition:color .15s} .ptabs button[aria-selected=true]{color:var(--ink)} .ptabs button .num{color:var(--gold);font-weight:700}
+[data-theme=light] .ptabs button .num{color:var(--accent)}
+.ptabs>i{position:absolute;z-index:1;left:12px;bottom:0;width:calc((100% - 24px)/var(--n));height:2px;transform:translateX(calc(var(--x,0)*100%));display:grid;justify-items:center;pointer-events:none} .ptabs>i::before{content:"";width:44%;height:2px;border-radius:2px;background:var(--gold)}
+.pages{display:flex;align-items:flex-start;margin:0 -12px!important;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none} .pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;min-width:0;padding:14px 12px 6px;scroll-snap-align:start;scroll-snap-stop:always} .page>*{margin-bottom:0} .page>*+*{margin-top:12px}
+.page .card .vg:first-child h3{margin-top:0} .page .btn.wide{width:100%}
+.hmemo{margin:12px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);font-size:14.5px;line-height:1.55;white-space:pre-line}
+.att2 .warn{color:var(--bad)} .seen{text-align:center;margin-top:14px!important}
+.apps small.on{color:var(--gold)}
+.page .card>.wide{margin-top:14px}
+@media (max-width:640px){.hub{margin-bottom:12px}.hub .wm{margin-top:6px}.apps{gap:14px 4px;margin-top:16px}.apps b{margin-top:7px}}
+dialog.sheet .between+[data-close]{margin-top:14px}
+
+/* ───────── 아래 메뉴 막대 ───────── */
+#navb{display:none} body.hasnav:not(.locked) #navb{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);padding:0 max(6px,calc((100vw - 620px)/2)) env(safe-area-inset-bottom);background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid var(--line)}
+#navb a{display:grid;justify-items:center;align-content:center;gap:3px;height:56px;color:var(--muted);font-size:11.5px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} #navb span{position:relative;display:grid;transition:transform .14s} #navb a:active span{transform:scale(.88)} #navb i{position:absolute;top:-1px;right:-5px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+#navb a[aria-current]{color:var(--accent)} #navb a:focus-visible{outline:2px solid var(--gold);outline-offset:-4px;border-radius:14px}
+[data-theme=dark] #navb,body.onhub #navb{background:rgba(9,13,33,.88)!important;border-color:rgba(255,255,255,.08)!important} [data-theme=dark] #navb a,body.onhub #navb a{color:#9A9FB6} [data-theme=dark] #navb a[aria-current],body.onhub #navb a[aria-current]{color:var(--gold)}
+body:has(#view :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea):focus) #navb{display:none!important}
+body.hasnav .wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important} body.hasnav #toast,body.hasnav #savedPing{bottom:calc(72px + env(safe-area-inset-bottom))}
+.crest.root .backbtn{display:none} .crest.root .id{padding-left:4px}
+.gln{background:none!important;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent)!important;color:var(--gold)!important} [data-theme=light] body:not(.onhub) .gln{color:var(--accent)!important;border-color:var(--line)!important}
+@media print{#navb{display:none!important}}
+.crest:not(.home) #langBtn{display:none}
