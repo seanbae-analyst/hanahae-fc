@@ -393,3 +393,7 @@ body.hasnav .wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom))!import
 .gln{background:none!important;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent)!important;color:var(--gold)!important} [data-theme=light] body:not(.onhub) .gln{color:var(--accent)!important;border-color:var(--line)!important}
 @media print{#navb{display:none!important}}
 .crest:not(.home) #langBtn{display:none}
+.page>:first-child{margin-top:0!important} .page>.fchero+.kpis2{margin-top:12px} .ptabs{gap:0} @media (max-width:360px){.ptabs button{font-size:14px}}
+.flist .small.primary{background:none!important;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent)!important;color:var(--gold)!important} [data-theme=light] .flist .small.primary{color:var(--accent)!important;border-color:var(--accent)!important}
+.page>:empty{display:none} .page>:empty+*{margin-top:0!important}
+.fchero .banner{margin:14px 0 0}
