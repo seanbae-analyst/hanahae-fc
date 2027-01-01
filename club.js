@@ -13,10 +13,10 @@ const TITLE={money:["총무","Treasurer"],overview:["회비 장부","Overview"],
   players:["선수","Squad"],player:["선수 기록","Player"],rules:["회칙","Club rules"],fines:["벌금 · 징계","Fines"],finecfg:["벌금 · 알림 기준","Fines and alerts"],care:["관리 현황","Club status"],me:["내 정보","My account"],inbox:["알림","Notifications"]};
 const route=()=>{ const [n,...a]=(location.hash||"#home").slice(1).split("/"); return {name:n in UP?n:"home",arg:decodeURIComponent(a.join("/"))}; };
 const level=n=>{ let d=0; while(UP[n]){ n=UP[n]; d++; } return d; };
-// 아래 메뉴 막대: 어느 화면에서나 한 번에 넘어가요. 적는 화면에서는 아래 버튼과 겹치지 않게 숨겨요
+// 아래 메뉴 막대: 어느 화면에서나 한 번에 넘어가요. 적는 화면에서는 아래 버튼과 겹치지 않게, 홈에서는 가운데 메뉴와 겹치지 않게 숨겨요
 const NAV=[["home","홈","Home","home"],["vote","투표","Votes","vote"],["tactics","전술","Tactics","tactic"],["money","총무","Money","money"],["me","내 정보","Me","me"]], isNav=n=>NAV.some(x=>x[0]===n), secOf=n=>{ while(n&&!isNav(n)) n=UP[n]; return n||"home"; };
 function navbar(R){ let b=$("#navb"); if(!b){ b=document.createElement("nav"); b.id="navb"; b.dataset.live="1"; document.body.append(b); b.onclick=e=>{ const a=e.target.closest("a"), n=route().name; if(!a) return; e.preventDefault(); const k=a.dataset.nav; if(k===n) return window.scrollTo({top:0,behavior:"smooth"}); tapAt=null; n==="home"?go(k):rep("#"+k); }; }
-  const on=viewOk()&&!sticky(R.name), my=me(), cur=secOf(R.name), hot={vote:S&&my&&!resting()&&upcoming().some(m=>!m.notice&&!m.votes[my])||S&&myPosts().length,tactics:S&&my&&S.tactics.some(t=>t.published_at&&!t.closed&&plays(match(t.match))&&!t.views[my]?.done)};
+  const on=viewOk()&&!sticky(R.name)&&R.name!=="home", my=me(), cur=secOf(R.name), hot={vote:S&&my&&!resting()&&upcoming().some(m=>!m.notice&&!m.votes[my])||S&&myPosts().length,tactics:S&&my&&S.tactics.some(t=>t.published_at&&!t.closed&&plays(match(t.match))&&!t.views[my]?.done)};
   document.body.classList.toggle("hasnav",!!on); b.setAttribute("aria-label",T("메뉴","Menu")); b.innerHTML=NAV.map(([k,t,e,i])=>`<a href="#${k}" data-nav="${k}"${k===cur?' aria-current="page"':""}><span>${ic(i,23)}${hot[k]?"<i></i>":""}</span>${T(t,e)}</a>`).join(""); }
 const direction=(a,b)=>{ if(isNav(a)&&isNav(b)&&a!=="home"&&b!=="home") return NAV.findIndex(x=>x[0]===b)-NAV.findIndex(x=>x[0]===a); let n=a; while(n){ n=UP[n]; if(n===b) return -1; } return level(b)<level(a)?-1:1; };
 const sticky=n=>["newmatch","newpost","venue","board","play","result","finecfg","lineup"].includes(n);

@@ -397,3 +397,4 @@ body.hasnav .wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom))!import
 .flist .small.primary{background:none!important;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent)!important;color:var(--gold)!important} [data-theme=light] .flist .small.primary{color:var(--accent)!important;border-color:var(--accent)!important}
 .page>:empty{display:none} .page>:empty+*{margin-top:0!important}
 .fchero .banner{margin:14px 0 0}
+@media (prefers-reduced-motion:no-preference){body.hasnav:not(.locked) #navb{animation:nvup .24s ease-out} @keyframes nvup{from{transform:translateY(100%)}}}
