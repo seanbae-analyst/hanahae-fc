@@ -329,7 +329,7 @@ create or replace function public.club_state(token text, admin text) returns jso
 declare me text:=club.who(token); ad boolean:=club.is_admin(admin); ky boolean:=club.is_key(admin); begin
   if me is null and not ad then raise exception 'LOGIN'; end if;
   if me is not null then update club.members set seen_at=now(),officer=officer or ky where name=me; end if;
-  return jsonb_build_object('me',me,'admin',ad,'key',ky,'cfg',club.conf(),'vapid',(select vapid->>'pub' from club.settings),
+  return jsonb_build_object('me',me,'admin',ad,'key',ky,'cfg',club.conf(),'vapid',(select vapid->>'pub' from club.settings),'subs',(select coalesce(jsonb_agg(right(s.endpoint,24)),'[]') from club.subs s where s.member=me),
     'members',(select coalesce(jsonb_agg(jsonb_build_object('name',m.name,'active',m.active,'officer',m.appointed,'profile',m.profile,'claimed',m.pin_hash is not null,'push',case when ad or m.name=me then exists(select 1 from club.subs s where s.member=m.name) end,'points',case when ad or m.name=me then club.points(m.name) end) order by m.name),'[]') from club.members m),
     'matches',(select coalesce(jsonb_agg(to_jsonb(x)-'img'-case when ad or x.lineup ? 'pub' then '' else 'lineup' end||jsonb_build_object('hasImg',x.img is not null,'votes',(select coalesce(jsonb_object_agg(v.member,jsonb_build_object('c',v.choice,'r',v.reason,'at',v.at,'late',v.late)),'{}') from club.votes v where v.match=x.id)) order by x.kickoff desc),'[]') from (select * from club.matches order by kickoff desc limit 200) x),
     'tactics',(select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'match',t.match,'title',t.title,'secs',t.secs,'published_at',t.published_at,'due_at',t.due_at,'closed',t.closed,'meta',t.meta,
