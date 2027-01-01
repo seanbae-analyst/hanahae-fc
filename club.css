@@ -401,3 +401,6 @@ body.hasnav .wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom))!import
 /* 보낼 계좌 */
 .acct{display:flex;align-items:center;gap:10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px} .acct>div{flex:1;min-width:0;display:grid;gap:1px} .acct b{font:600 16px var(--mono);overflow-wrap:anywhere} .acct .note{margin:0;font-size:12.5px} .acct button{flex:none}
 .repimg{display:block;width:100%;max-height:62dvh;object-fit:contain;border-radius:10px;margin:8px 0 4px}
+/* 답한 뒤: 큰 버튼 대신 한 줄 */
+.vdone{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)} .vdone b{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:15px;font-weight:700;line-height:1.4;color:var(--muted)} .vdone b.yes{color:var(--accent)} .vdone svg{flex:none} .vdone button{flex:none;min-height:38px;font-size:13px}
+.next .vdone{border-top-color:rgba(255,255,255,.1)} .next .vdone b{color:#C6C3B8} .next .vdone b.yes{color:var(--gold)} .next .vdone button{background:rgba(255,255,255,.08);border-color:transparent;color:#ECE8DD}

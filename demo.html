@@ -1173,7 +1173,7 @@ function cellSheet(key){ // 회비표 칸을 눌렀을 때: 납부·결장·면�
   d.innerHTML=`<div class="sheethd"><b>${esc(n)}</b> · ${mLabel(m)}<span class="muted">${T(`통장 기록 ${won(bank)}`,`Bank record ${won(bank)}`)}</span></div>
     ${opt("auto",!mk&&!adj,T("통장 기록대로","Follow bank record"),T("입금 내역으로 납부·미납을 정해요","Paid or unpaid from deposits"))}
     ${opt("paid",mk==="paid",T("납부로 처리","Mark as paid"),T("현금으로 받았거나 통장 기록이 없을 때","Paid in cash or not in the bank record"))}
-    ${opt("adj",adj&&mk!=="exempt",T(`결장 (${won(terms(m,c).adjustAmt)})`,`Absent (${won(terms(m,c).adjustAmt)})`),T(`그달 빠져서 조정 회비만 내요 ${artP("adjustAmt","제5조")}`.trim(),"Sat out the month, reduced dues (Art. 5)"))}
+    ${opt("adj",adj&&mk!=="exempt",T(`결장 (${won(terms(m,c).adjustAmt)})`,`Absent (${won(terms(m,c).adjustAmt)})`),T(`그달은 조정 회비만 내고 투표 독려와 미투표 벌금에서 빠져요 ${artP("adjustAmt","제5조")}`.trim(),"Reduced dues, no vote reminders or no-vote fines (Art. 5)"))}
     ${opt("exempt",mk==="exempt",T("면제","Exempt"),T("부상·사정으로 그달 회비를 안 받아요","No dues that month (injury etc.)"))}
     <button type="button" class="sheetcancel">${T("닫기","Close")}</button>`;
   document.body.appendChild(d); const close=()=>{ try{d.close()}catch(_){} d.remove(); };
@@ -1285,7 +1285,7 @@ function dues(rs){
       return `<div class="memrow"><span class="memname">${esc(m.name)}</span><span class="chip ${m.active===false?"mute":"in"}">${m.active===false?"휴면":"활동"}</span>
       ${ro?"":`<span class="memact"><button class="small" data-toggle="${i}" type="button">${m.active===false?"활동으로":"휴면으로"}</button><button class="small" data-ren="${i}" type="button">이름 수정</button><button class="small danger" data-rm="${i}" type="button">빼기</button></span>`}
       <div class="memsub">${ro?(m.dues?`<span class="chip mute">임원</span>`:"")+(since>c.startMonth?`<span class="chip mute">${mLabel(since)} 가입</span>`:""):`<label class="memsince">가입 월<input type="month" data-since="${i}" value="${since}"></label><select class="cat ${m.dues?"payer set":""}" data-mdues="${i}" aria-label="회비 금액"><option value="">회비 ${won(c.dues)}</option>${[...new Set([15000,10000,5000,m.dues].filter(v=>v&&v!==c.dues))].sort((a,b)=>b-a).map(v=>`<option value="${v}" ${m.dues===v?"selected":""}>임원 ${won(v)}</option>`).join("")}<option value="__custom">직접 입력…</option></select>${m.active===false?"":`<select class="cat" data-abs="${esc(m.name)}" aria-label="결장 등록"><option value="">+ 결장</option>${opts}</select>`}`}${absChips}</div></div>`; }).join("")}</div>
-    <p class="note">휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요${artP(/가입/,"제3조")}. 가입 월 전은 미납·징계로 세지 않아요.${ro?"":` 한 달 빠지는 회원은 ‘+ 결장’에서 그달을 고르면 회비가 ${won(c.adjustAmt)}으로 바뀌어요${artP("adjustAmt","제5조")}.`}</p></details>`;
+    <p class="note">휴면 회원은 미납으로 세지 않아요. 가입 월은 첫 회비를 낸 달로 두면 돼요${artP(/가입/,"제3조")}. 가입 월 전은 미납·징계로 세지 않아요.${ro?"":` 한 달 빠지는 회원은 ‘+ 결장’에서 그달을 고르면 회비가 ${won(c.adjustAmt)}으로 바뀌고 투표 독려와 미투표 벌금에서 빠져요${artP("adjustAmt","제5조")}.`}</p></details>`;
   $("#view").innerHTML=CLUB.pager([["now",EN?"This month":"이번 달",pUnk+CLUB.duesCard(rs)+nowCard],["mon",EN?"Monthly":"월별",pMon],["late",EN?"Late fees":"연체료",pLate],["mem",EN?"Members":"회원",pMem]]); CLUB.wirePager("dues",state.goMem?"mem":""); state.goMem=false;
   bindRowControls();
   const mc=document.querySelector(".memcard"); if(mc) mc.ontoggle=()=>{state.memOpen=mc.open};

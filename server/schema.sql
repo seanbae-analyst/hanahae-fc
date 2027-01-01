@@ -17,6 +17,7 @@ alter table club.members add column if not exists officer boolean not null defau
 alter table club.members add column if not exists appointed boolean not null default false; -- 총무가 이름으로 지정한 임원. 비밀번호 없이 자기 로그인으로 임원 일을 해요
 alter table club.members add column if not exists profile jsonb not null default '{}'::jsonb; -- 등번호, 포지션, 앱을 쓰기 전 기록
 alter table club.members add column if not exists gone boolean not null default false; -- 장부에서 아예 빠진 사람. 쉬는 선수(active=false)는 들어올 수 있지만 이 사람은 못 들어와요
+alter table club.members add column if not exists skip jsonb not null default '[]'::jsonb; -- 결장한 달 ["2027-01"]. 그달 회비는 5,000원이고, 답하지 않아도 독려와 벌금이 없어요
 create table if not exists club.sessions(token_hash text primary key, member text not null references club.members on delete cascade, created_at timestamptz default now());
 create table if not exists club.subs(endpoint text primary key, member text not null references club.members on delete cascade, p256dh text not null, auth text not null, created_at timestamptz default now());
 
@@ -100,6 +101,7 @@ create or replace function club.need_admin(k text) returns void language plpgsql
 create or replace function club.who(t text) returns text language sql stable as $$ select s.member from club.sessions s join club.members m on m.name=s.member where s.token_hash=club.h(coalesce(t,'')) and not m.gone $$;
 -- 쉬는 선수는 소식만 받아요. 투표와 할 일은 시키지 않아서 벌금도 생기지 않아요
 create or replace function club.not_rest(m text) returns void language plpgsql as $$ begin if exists(select 1 from club.members where name=m and not active) then raise exception 'REST' using errcode='P0001'; end if; end $$;
+create or replace function club.skips(m text, ts timestamptz) returns boolean language sql stable security definer set search_path='' as $$ select coalesce((select skip ? to_char(ts at time zone 'Asia/Seoul','YYYY-MM') from club.members where name=m),false) $$; -- 그달을 쉬는 사람인지
 create or replace function club.need_member(t text) returns text language plpgsql as $$ declare m text:=club.who(t); begin if m is null then raise exception 'LOGIN' using errcode='P0001'; end if; return m; end $$;
 -- 밤(22~8시)에 걸리는 알림은 아침 8시로 미뤄요
 create or replace function club.daytime(ts timestamptz) returns timestamptz language plpgsql stable as $$
@@ -176,7 +178,7 @@ declare c jsonb:=club.conf(); b int:=coalesce((c->>'duesBefore')::int,3); e int:
     update club.dues set reminded_at=ts where member=v.member and not paid and claimed_at is null and due<td; end loop; end $$;
 -- 임원이 챙길 일. 관리 현황 화면(club.js의 todo)과 같은 항목이에요
 create or replace function club.post_who(p club.posts) returns setof text language sql stable as $$ select name from club.members where active and (p.who is null or p.who ? name) $$;
-create or replace function club.post_left(p club.posts) returns setof text language sql stable as $$ select w from club.post_who(p) w where not exists(select 1 from club.replies r where r.post=p.id and r.member=w) $$;
+create or replace function club.post_left(p club.posts) returns setof text language sql stable as $$ select w from club.post_who(p) w where not exists(select 1 from club.replies r where r.post=p.id and r.member=w) and (p.who is not null or not club.skips(w,now())) $$; -- 이름을 집어 부탁한 것이 아니면 쉬는 달에는 조르지 않아요
 -- 다음 알림: every일마다, 기한이 있으면 하루 전에도 한 번. 밤에는 안 보내요
 create or replace function club.post_next(ev int, due timestamptz, ts timestamptz) returns timestamptz language sql stable as $$
   select club.daytime(t) from (select least(case when ev>0 then ts+make_interval(days=>ev) end,case when due-interval '24 hours'>ts+interval '1 hour' then due-interval '24 hours' end) t) q where t is not null $$;
@@ -212,7 +214,7 @@ declare pr record; o text[]:='{}'; n int; a bigint; x club.matches; td date:=(ts
   select count(*) into n from club.fines where status='hold'; if n>0 then o:=o||('벌금 확정할 사람 '||n||'명'); end if;
   select * into x from club.matches where not cancelled and kickoff>ts and kickoff<ts+interval '10 days' order by kickoff limit 1;
   if found then
-    select count(*) into n from club.members m where m.active and not exists(select 1 from club.votes where match=x.id and member=m.name); if n>0 and not x.notice then o:=o||(club.when_ko(x.kickoff)||' 시합 미투표 '||n||'명'); end if;
+    select count(*) into n from club.members m where m.active and not club.skips(m.name,x.kickoff) and not exists(select 1 from club.votes where match=x.id and member=m.name); if n>0 and not x.notice then o:=o||(club.when_ko(x.kickoff)||' 시합 미투표 '||n||'명'); end if;
     select count(*) into n from club.votes where match=x.id and choice='yes'; if n<coalesce((x.lineup->>'size')::int,11) and x.deadline<=ts then o:=o||('참석 '||n||'명이라 인원 부족'); end if;
     if x.kickoff<ts+interval '3 days' and not coalesce(x.lineup ? 'pub',false) then o:=o||'라인업을 아직 안 올림'::text; end if;
     select count(distinct v.member) into n from club.votes v join club.tactics t on t.match=x.id and t.published_at is not null where v.match=x.id and v.choice='yes' and not exists(select 1 from club.views w where w.tactic=t.id and w.member=v.member and w.done_at is not null); if n>0 then o:=o||('전술 안 본 사람 '||n||'명'); end if; end if;
@@ -220,7 +222,7 @@ declare pr record; o text[]:='{}'; n int; a bigint; x club.matches; td date:=(ts
   select count(distinct member),sum(amount) into n,a from club.dues where not paid and amount>0 and claimed_at is null and due<td; if ky and n>0 then o:=o||('회비 미납 '||n||'명 '||to_char(a,'FM999,999,999')||'원'); end if;
   select count(distinct member),sum(amount) into n,a from club.fines where status='due' and amount>0 and claimed_at is null; if n>0 then o:=o||('벌금 미납 '||n||'명 '||to_char(a,'FM999,999,999')||'원'); end if;
   select ledger_at into la from club.settings where id=1; if ky and la<ts-interval '14 days' then o:=o||('통장 기록이 '||(td-(la at time zone 'Asia/Seoul')::date)||'일째 그대로'); end if;
-  select count(*) into n from club.members m where m.active and not exists(select 1 from club.subs s where s.member=m.name); if n>0 then o:=o||('폰 알림을 안 켠 사람 '||n||'명'); end if;
+  select count(*) into n from club.members m where m.active and not club.skips(m.name,ts) and not exists(select 1 from club.subs s where s.member=m.name); if n>0 then o:=o||('폰 알림을 안 켠 사람 '||n||'명'); end if;
   return o; end $$;
 -- 하루 한 번(또는 월요일마다) 임원에게 현황을 알려요. 월요일에는 챙길 일이 없어도 보내요
 create or replace function club.digest_tick(ts timestamptz) returns void language plpgsql security definer set search_path='' as $$
@@ -238,15 +240,15 @@ declare c jsonb:=club.conf(); md text:=coalesce(c->>'digest','daily'); l timesta
       case when idle>=7 then idle||'일째 확인한 임원이 없어요.'||case when o='{}' then '' else ' '||array_to_string(o[1:3],' · ') end when o='{}' then '지금 챙길 일이 없어요.' else array_to_string(o[1:3],' · ')||case when array_length(o,1)>3 then ' 외' else '' end end,'#care' from unnest(who) w; end loop; end $$;
 -- 뛸 사람: 참석으로 투표한 사람. 일정만 공지한 시합은 못 온다고 한 사람만 빼고 모두
 create or replace function club.squad(mt uuid) returns setof text language sql stable security definer set search_path='' as $$
-  select m.name from club.matches x join club.members m on m.active left join club.votes v on v.match=x.id and v.member=m.name where x.id=mt and (v.choice='yes' or x.notice and v.choice is null) $$;
+  select m.name from club.matches x join club.members m on m.active left join club.votes v on v.match=x.id and v.member=m.name where x.id=mt and (v.choice='yes' or x.notice and v.choice is null and not club.skips(m.name,x.kickoff)) $$;
 -- 시합 일정 공지. to_: all 모두(쉬는 선수도) · yes 뛸 사람 · wait 아직 답 안 한 사람. 같은 내용을 10분 안에 두 번 보내지 않아요
 create or replace function club.match_say(x club.matches, to_ text, msg text) returns int language plpgsql security definer set search_path='' as $$ declare n int; begin
   insert into club.notifs(member,kind,title,body,url,match)
     select z.name,'sched',z.t,z.b||z.q,'#match/'||x.id,x.id from (select m.name,
       case (x.kickoff at time zone 'Asia/Seoul')::date-(now() at time zone 'Asia/Seoul')::date when 0 then '오늘 시합이 있어요' when 1 then '내일 시합이 있어요' else '시합 일정을 알려드려요' end t,
-      concat_ws(' · ',club.when_ko(x.kickoff),nullif(x.venue->>'name',''),case when x.opponent<>'' then 'vs '||x.opponent end,nullif(left(btrim(regexp_replace(coalesce(msg,''),'\s+',' ','g')),200),'')) b, case when m.active and v.member is null then ' · 올 수 있는지 눌러 주세요.' else '' end q
+      concat_ws(' · ',club.when_ko(x.kickoff),nullif(x.venue->>'name',''),case when x.opponent<>'' then 'vs '||x.opponent end,nullif(left(btrim(regexp_replace(coalesce(msg,''),'\s+',' ','g')),200),'')) b, case when m.active and v.member is null and not club.skips(m.name,x.kickoff) then ' · 올 수 있는지 눌러 주세요.' else '' end q
       from club.members m left join club.votes v on v.match=x.id and v.member=m.name
-      where not m.gone and case to_ when 'yes' then m.name in(select club.squad(x.id)) when 'wait' then m.active and v.member is null
+      where not m.gone and case to_ when 'yes' then m.name in(select club.squad(x.id)) when 'wait' then m.active and v.member is null and not club.skips(m.name,x.kickoff)
         when 'eve' then m.name in(select club.squad(x.id)) and not exists(select 1 from club.notifs k where k.member=m.name and k.match=x.id and k.kind in('sched','vote') and k.created_at>now()-interval '6 hours') else true end) z
     where not exists(select 1 from club.notifs k where k.member=z.name and k.match=x.id and k.kind='sched' and k.body in(z.b,z.b||' · 올 수 있는지 눌러 주세요.') and k.created_at>now()-interval '10 minutes');
   get diagnostics n=row_count; if n>0 then update club.matches set told_at=now(),told_n=n where id=x.id; end if; return n; end $$;
@@ -263,12 +265,12 @@ declare x record; v record; n int; begin
     select count(*) into n from unnest(x.nudges) t where t<=now();
     if n>x.nudged and x.kickoff>now() then -- 서버가 쉬다 깨어나도 한 번에 몰아 보내지 않고 다음 한 번만
       n:=x.nudged+1;
-      for v in select name from club.members m where m.active and not exists(select 1 from club.votes where match=x.id and member=m.name) loop
+      for v in select name from club.members m where m.active and not club.skips(m.name,x.kickoff) and not exists(select 1 from club.votes where match=x.id and member=m.name) loop
         perform club.tell(v.name,'nudge','투표해 주세요 ('||n||'/3)',club.when_ko(x.kickoff)||case when x.opponent<>'' then ' vs '||x.opponent else ' 시합' end||case when n=3 then ' · 마지막 안내예요. '||club.when_ko(greatest(x.fine_at,now()+interval '1 hour'))||'까지 투표하지 않으면 벌금이 생겨요.' else ' · 참석 여부를 알려주세요.' end,'#match/'||x.id,x.id);
       end loop;
       update club.matches set nudged=n, fine_at=case when n=3 then greatest(fine_at,now()+interval '1 hour') else fine_at end where id=x.id;
     elsif x.nudged>=3 and x.fine_at<=now() then
-      for v in select name from club.members m where m.active and not exists(select 1 from club.votes where match=x.id and member=m.name) loop
+      for v in select name from club.members m where m.active and not club.skips(m.name,x.kickoff) and not exists(select 1 from club.votes where match=x.id and member=m.name) loop
         perform club.fine(v.name,x.id,'voteMiss',club.when_ko(x.kickoff)||' 시합 투표 안 함 (독려 3회)',club.reached(v.name,'nudge',x.id,null)>=3);
       end loop;
       update club.matches set fined=true where id=x.id;
@@ -338,7 +340,7 @@ declare me text:=club.who(token); ad boolean:=club.is_admin(admin); ky boolean:=
   if me is null and not ad then raise exception 'LOGIN'; end if;
   if me is not null then update club.members set seen_at=now(),officer=officer or ky where name=me; end if;
   return jsonb_build_object('me',me,'admin',ad,'key',ky,'cfg',club.conf(),'vapid',(select vapid->>'pub' from club.settings),'subs',(select coalesce(jsonb_agg(right(s.endpoint,24)),'[]') from club.subs s where s.member=me),
-    'members',(select coalesce(jsonb_agg(jsonb_build_object('name',m.name,'active',m.active,'officer',m.appointed,'profile',m.profile,'claimed',m.pin_hash is not null,'push',case when ad or m.name=me then exists(select 1 from club.subs s where s.member=m.name) end,'points',case when ad or m.name=me then club.points(m.name) end) order by m.name),'[]') from club.members m),
+    'members',(select coalesce(jsonb_agg(jsonb_build_object('name',m.name,'active',m.active,'officer',m.appointed,'skip',m.skip,'profile',m.profile,'claimed',m.pin_hash is not null,'push',case when ad or m.name=me then exists(select 1 from club.subs s where s.member=m.name) end,'points',case when ad or m.name=me then club.points(m.name) end) order by m.name),'[]') from club.members m),
     'matches',(select coalesce(jsonb_agg(to_jsonb(x)-'img'-case when ad or x.lineup ? 'pub' then '' else 'lineup' end||jsonb_build_object('hasImg',x.img is not null,'votes',(select coalesce(jsonb_object_agg(v.member,jsonb_build_object('c',v.choice,'r',v.reason,'at',v.at,'late',v.late)),'{}') from club.votes v where v.match=x.id)) order by x.kickoff desc),'[]') from (select * from club.matches order by kickoff desc limit 200) x),
     'tactics',(select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'match',t.match,'title',t.title,'secs',t.secs,'published_at',t.published_at,'due_at',t.due_at,'closed',t.closed,'meta',t.meta,
         'views',(select coalesce(jsonb_object_agg(w.member,jsonb_build_object('pct',w.pct,'done',w.done_at)),'{}') from club.views w where w.tactic=t.id and (ad or w.member=me))) order by t.updated_at desc),'[]') from (select * from club.tactics where ad or published_at is not null order by updated_at desc limit 40) t),
@@ -433,7 +435,7 @@ declare i uuid:=nullif(d->>'id','')::uuid; ko timestamptz:=(d->>'kickoff')::time
   if i is null then
     if ko<=now() then raise exception 'PAST'; end if;
     insert into club.matches(kickoff,opponent,memo,venue,img,deadline,nudges,fine_at,notice,fined) values(ko,coalesce(d->>'opponent',''),coalesce(d->>'memo',''),coalesce(d->'venue','{}'),d->>'img',dl,case when nt then '{}' else p[1:3] end,p[4],nt,nt) returning * into o; i:=o.id;
-    if nt then perform club.match_say(o,'all',o.memo); else insert into club.notifs(member,kind,title,body,url,match) select name,'vote','새 시합 투표',club.when_ko(ko)||case when d->>'opponent'<>'' then ' vs '||(d->>'opponent') else '' end||coalesce(' · '||nullif(d->'venue'->>'name',''),'')||' · '||club.when_ko(dl)||'까지 투표해 주세요.','#match/'||i,i from club.members where active; end if;
+    if nt then perform club.match_say(o,'all',o.memo); else insert into club.notifs(member,kind,title,body,url,match) select name,'vote','새 시합 투표',club.when_ko(ko)||case when d->>'opponent'<>'' then ' vs '||(d->>'opponent') else '' end||coalesce(' · '||nullif(d->'venue'->>'name',''),'')||' · '||case when club.skips(name,ko) then '쉬는 달이라 답하지 않아도 돼요.' else club.when_ko(dl)||'까지 투표해 주세요.' end,'#match/'||i,i from club.members where active; end if;
   else
     select * into o from club.matches where id=i for update; if not found then raise exception 'NONE'; end if;
     update club.matches set kickoff=ko,opponent=coalesce(d->>'opponent',''),memo=coalesce(d->>'memo',''),venue=coalesce(d->'venue','{}'),img=case when d?'img' then d->>'img' else img end where id=i;
@@ -441,7 +443,7 @@ declare i uuid:=nullif(d->>'id','')::uuid; ko timestamptz:=(d->>'kickoff')::time
     elsif o.deadline<>dl or o.kickoff<>ko then
       if not o.fined then update club.matches set deadline=dl,nudges=p[1:3],fine_at=p[4],nudged=case when dl>now() then 0 else nudged end where id=i; end if;
       if dl>now() and o.nudged>0 then delete from club.notifs where match=i and kind='nudge'; end if; end if;
-    if o.notice and not nt then insert into club.notifs(member,kind,title,body,url,match) select name,'vote','시합 투표가 열렸어요',club.when_ko(ko)||' 시합 · '||club.when_ko(dl)||'까지 투표해 주세요.','#match/'||i,i from club.members m where active and not exists(select 1 from club.votes v where v.match=i and v.member=m.name); end if;
+    if o.notice and not nt then insert into club.notifs(member,kind,title,body,url,match) select name,'vote','시합 투표가 열렸어요',club.when_ko(ko)||' 시합 · '||case when club.skips(name,ko) then '쉬는 달이라 답하지 않아도 돼요.' else club.when_ko(dl)||'까지 투표해 주세요.' end,'#match/'||i,i from club.members m where active and not exists(select 1 from club.votes v where v.match=i and v.member=m.name); end if;
     if o.kickoff<>ko or o.venue->>'name' is distinct from d->'venue'->>'name' then
       insert into club.notifs(member,kind,title,body,url,match) select name,'vote','시합 일정이 바뀌었어요',club.when_ko(ko)||coalesce(' · '||nullif(d->'venue'->>'name',''),'')||' · 참석 여부를 다시 확인해 주세요.','#match/'||i,i from club.members where active or nt and not gone; end if;
   end if; perform club.kick(); return i; end $$;
@@ -559,6 +561,7 @@ create or replace function public.club_cfg(admin text, d jsonb) returns void lan
 create or replace function public.club_members(admin text, d jsonb) returns void language plpgsql security definer set search_path='' as $$ begin perform club.need_key(admin);
   if jsonb_array_length(d)<1 then raise exception 'BAD'; end if;
   insert into club.members(name,active) select x->>'name',coalesce((x->>'active')::boolean,true) from jsonb_array_elements(d) x on conflict(name) do update set active=excluded.active,gone=false,appointed=members.appointed and excluded.active;
+  update club.members m set skip=x->'skip' from jsonb_array_elements(d) x where m.name=x->>'name' and jsonb_typeof(x->'skip')='array' and m.skip<>x->'skip'; -- 옛 화면은 skip을 안 보내요. 그때는 그대로 둬요
   update club.members set active=false,gone=true,appointed=false where name not in(select x->>'name' from jsonb_array_elements(d) x); end $$;
 create or replace function public.club_profile(admin text, who text, d jsonb) returns void language plpgsql security definer set search_path='' as $$ begin perform club.need_admin(admin);
   if jsonb_typeof(d)<>'object' or length(d::text)>1000 then raise exception 'BAD'; end if;
