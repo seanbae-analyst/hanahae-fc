@@ -103,6 +103,7 @@ button.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var
 
 /* 구장 */
 .vpick{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 12px;border-radius:12px} .vpick>span{flex:1;min-width:0;display:grid} .vpick small{font-weight:400;color:var(--muted);line-height:1.45} .vpick b{color:var(--ink)}
+#vs details .inl,#vs details .btn{margin-top:12px} #vs #vr:empty{display:none} #fitb{display:grid;gap:10px;margin:0 0 12px} #fitb:empty{display:none} #fitb p{margin:0} #fitb small{opacity:.7;font-weight:400}
 .vres{display:grid;gap:6px} .vres button{text-align:left;display:grid;padding:10px 12px;border-radius:12px} .vres small{color:var(--muted);font-weight:400;line-height:1.4}
 .mapw{position:relative;margin:12px -16px;background:#1b2333} .mapw canvas{display:block;width:100%;touch-action:none;cursor:grab} .attr{position:absolute;left:8px;bottom:6px;font-size:10.5px;color:#fff;text-shadow:0 1px 2px #000}
 .zb{position:absolute;right:10px;top:10px;display:grid;gap:6px} .zb button{width:44px;height:44px;padding:0;font-size:22px;border-radius:12px;border:0;box-shadow:0 2px 8px rgba(0,0,0,.35)}
