@@ -350,3 +350,7 @@ body.onhub .crest #adminBtn{order:-1} body.onhub:not(.locked) .crest{margin-bott
 .bwrap{padding:0!important;overflow:hidden;background:none!important} .bwrap>canvas{display:block;border-radius:inherit} .bwrap>.segm{margin:0 0 10px!important}
 @media (max-width:380px){.crest.ledger h1{font-size:17px}} #copyRep{align-self:flex-end;min-height:42px}
 .more2{max-height:none;margin:16px 0 0} .more2 button{display:grid;justify-content:stretch;gap:4px;padding:13px 2px;min-height:0;white-space:normal} .more2 button:last-child{border-bottom:0} .more2 b{font-size:15.5px;font-weight:600;color:var(--ink)} .more2 em{font-style:normal;font-weight:500;font-size:12.5px;color:var(--accent);margin-left:8px} .more2 span{font-size:14px;line-height:1.55;font-weight:400}
+
+/* 라인업 아래쪽 칸 간격, 용병 표시 색 */
+#ll>.btnrow,#ll>.f,#ll>.f2,#ll>button.wide{margin-top:14px;margin-bottom:0}
+.qt th small.gst{color:var(--muted)!important}
