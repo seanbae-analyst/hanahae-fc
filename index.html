@@ -1687,6 +1687,8 @@ async function getToken(){ const e=cfg().ghTokEnc, k=tokKey(); if(e&&k){ const d
 let pubTimer=null, pubBusy=false, pubAgain=false;
 function schedulePublish(delay=8000){ if(!ON_GH||window.__DEMO||!editable()||!cfg().ghTokEnc) return; clearTimeout(pubTimer); pubTimer=setTimeout(()=>ghPublish(null,true),delay); state.pubPending=true; updatePubStatus(); }
 function updatePubStatus(){ try{ if(ON_GH&&!window.__DEMO&&!SNAP&&STANDALONE){ $("#asof").innerHTML=versionLabel(); trTree($("#asof")); } }catch(_){} }
+// 이 폰의 장부가 옛것이라 비밀번호가 안 맞을 수 있어요. 링크에 올라간 비밀번호와 맞으면 새로 받아요
+async function newerPw(h){ if(!ON_GH) return false; try{ const t=await (await fetch(location.pathname,{cache:"reload"})).text(), m=t.match(/"pinHash":"([0-9a-f]{64})"/); return !!m&&m[1]===h&&(t.match(/__SEED=\{"at":"([^"]+)"/)||[])[1]>(db?.localAt?.()||""); }catch(_){ return false; } }
 async function ghPut(path,html,token,msg){
   const api=`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${path}`;
   const h={Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json"};
@@ -1732,7 +1734,7 @@ $("#langBtn").addEventListener("click",()=>{ try{ localStorage.setItem("hhfc-lan
 $("#adminBtn").addEventListener("click",()=>{ if(editable()&&cfg().pinHash){ setAdminKey(null); render(); return; } $("#pinErr").textContent=""; $("#pinInput").value=""; const d=$("#pinDlg"); if(d.showModal) d.showModal(); else d.setAttribute("open",""); setTimeout(()=>$("#pinInput").focus(),50); });
 $("#pinCancel").addEventListener("click",()=>$("#pinDlg").close());
 $("#pinForm").addEventListener("submit",async e=>{ e.preventDefault(); const h=await pwHash($("#pinInput").value);
-  if(h===cfg().pinHash){ await loginWith($("#pinInput").value); $("#pinDlg").close(); render(); if(state.pubAfterLogin){ state.pubAfterLogin=false; ghPublish(); } } else { $("#pinErr").textContent="비밀번호가 맞지 않아요."; $("#pinInput").select(); } });
+  if(h===cfg().pinHash){ await loginWith($("#pinInput").value); $("#pinDlg").close(); render(); if(state.pubAfterLogin){ state.pubAfterLogin=false; ghPublish(); } } else if($("#pinErr").textContent="확인하는 중이에요…",await newerPw(h)){ setAdminKey(h); setTokKey(await deriveTokKey($("#pinInput").value)); $("#pinErr").textContent="비밀번호가 바뀐 새 화면을 받아올게요…"; setTimeout(()=>location.reload(),600); } else { $("#pinErr").textContent="비밀번호가 맞지 않아요."; $("#pinInput").select(); } });
 (async()=>{
   setTab();
   if(SNAP){ state.cfg=SNAP.cfg; state.tx=new Map(SNAP.tx.map(d=>[d.id,d])); state.cfgLoaded=state.txLoaded=true; canWrite=false;
