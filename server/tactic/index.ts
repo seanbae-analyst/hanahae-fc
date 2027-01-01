@@ -15,9 +15,10 @@ Deno.serve(async (req: Request) => {
   const t = await fetch(`${url}/rest/v1/rpc/club_ai_take`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ k: String(b?.admin || "") }) });
   if (!t.ok) { const m = (await t.json().catch(() => null))?.message; return out({ error: m === "ADMIN" || m === "MANYAI" ? m : "SERVER" }, m === "ADMIN" ? 401 : m === "MANYAI" ? 429 : 500); }
   try {
-    const r = await fetch(`${env("GEMINI_URL") || "https://generativelanguage.googleapis.com"}/v1beta/models/${env("GEMINI_MODEL") || "gemini-3.5-flash-lite"}:generateContent`, {
+    const call = () => fetch(`${env("GEMINI_URL") || "https://generativelanguage.googleapis.com"}/v1beta/models/${env("GEMINI_MODEL") || "gemini-3.5-flash-lite"}:generateContent`, {
       method: "POST", signal: AbortSignal.timeout(15000), headers: { "x-goog-api-key": ai, "Content-Type": "application/json" },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: [{ text: ask(text) }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200, responseMimeType: "application/json", responseJsonSchema: SCHEMA } }) });
+    let r = await call(); for (const ms of [1000, 2500]) { if (r.status !== 500 && r.status !== 503) break; await r.body?.cancel(); await new Promise(ok => setTimeout(ok, ms)); r = await call(); } // 구글이 붐빌 때(503)는 잠깐 쉬고 다시
     if (!r.ok) { console.error("gemini", r.status, (await r.text()).slice(0, 300)); return out({ error: r.status === 429 ? "QUOTA" : "AI" }, 502); }
     const j = await r.json(), raw = (j?.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || "").join("");
     const c = clean(raw); c.lines = dropForm(c.lines, text); return c.lines.length || c.skipped.length ? out(c) : out({ error: "AI" }, 502);
