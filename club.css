@@ -138,6 +138,7 @@ dialog.sheet{max-height:92dvh;overflow:auto;padding-top:22px;max-width:480px} di
 dialog.sheet[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)} @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 dialog.sheet form{display:grid;gap:12px} .btns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px} .btns button{min-height:48px!important;border-radius:12px}
 .namegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:56dvh;overflow:auto;padding:2px} .namegrid button{min-height:50px;border-radius:12px;overflow:hidden;text-overflow:ellipsis}
+.namegrid small{display:block;font-size:11px;font-weight:400;opacity:.65}
 .pin{text-align:center;letter-spacing:.4em;font-size:24px!important} .how{padding-left:20px;margin:8px 0 18px} .how li{margin:9px 0;font-size:15px}
 #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;max-width:min(92vw,420px);width:max-content;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s} #toast.on{opacity:1;transform:translate(-50%,0)} #toast.bad{background:var(--bad);color:var(--surface)}
 

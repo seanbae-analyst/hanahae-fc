@@ -16,6 +16,7 @@ create table if not exists club.members(
 alter table club.members add column if not exists officer boolean not null default false; -- 관리자 비밀번호로 들어온 폰의 주인. 납부 확인 알림을 받아요
 alter table club.members add column if not exists appointed boolean not null default false; -- 총무가 이름으로 지정한 임원. 비밀번호 없이 자기 로그인으로 임원 일을 해요
 alter table club.members add column if not exists profile jsonb not null default '{}'::jsonb; -- 등번호, 포지션, 앱을 쓰기 전 기록
+alter table club.members add column if not exists gone boolean not null default false; -- 장부에서 아예 빠진 사람. 쉬는 선수(active=false)는 들어올 수 있지만 이 사람은 못 들어와요
 create table if not exists club.sessions(token_hash text primary key, member text not null references club.members on delete cascade, created_at timestamptz default now());
 create table if not exists club.subs(endpoint text primary key, member text not null references club.members on delete cascade, p256dh text not null, auth text not null, created_at timestamptz default now());
 
@@ -91,7 +92,9 @@ create or replace function club.is_key(k text) returns boolean language sql stab
 create or replace function club.need_key(k text) returns void language plpgsql as $$ begin perform club.need_admin(k); if not club.is_key(k) then raise exception 'OWNER' using errcode='P0001'; end if; end $$; -- 임원이지만 총무가 아니면 OWNER
 create or replace function club.is_admin(k text) returns boolean language sql stable as $$ select club.is_key(k) or coalesce(k<>'' and exists(select 1 from club.sessions s join club.members m on m.name=s.member where s.token_hash=club.h(k) and m.active and m.appointed),false) $$;
 create or replace function club.need_admin(k text) returns void language plpgsql as $$ begin if not club.is_admin(k) then raise exception 'ADMIN' using errcode='P0001'; end if; end $$;
-create or replace function club.who(t text) returns text language sql stable as $$ select s.member from club.sessions s join club.members m on m.name=s.member where s.token_hash=club.h(coalesce(t,'')) $$;
+create or replace function club.who(t text) returns text language sql stable as $$ select s.member from club.sessions s join club.members m on m.name=s.member where s.token_hash=club.h(coalesce(t,'')) and not m.gone $$;
+-- 쉬는 선수는 소식만 받아요. 투표와 할 일은 시키지 않아서 벌금도 생기지 않아요
+create or replace function club.not_rest(m text) returns void language plpgsql as $$ begin if exists(select 1 from club.members where name=m and not active) then raise exception 'REST' using errcode='P0001'; end if; end $$;
 create or replace function club.need_member(t text) returns text language plpgsql as $$ declare m text:=club.who(t); begin if m is null then raise exception 'LOGIN' using errcode='P0001'; end if; return m; end $$;
 -- 밤(22~8시)에 걸리는 알림은 아침 8시로 미뤄요
 create or replace function club.daytime(ts timestamptz) returns timestamptz language plpgsql stable as $$
@@ -280,7 +283,7 @@ end $$;
 
 -- ───────── 앱이 부르는 함수 ─────────
 create or replace function public.club_names() returns jsonb language sql stable security definer set search_path='' as $$
-  select jsonb_build_object('ready',(select admin_hash is not null from club.settings),'names',coalesce((select jsonb_agg(jsonb_build_object('name',name,'claimed',pin_hash is not null) order by name) from club.members where active),'[]')) $$;
+  select jsonb_build_object('ready',(select admin_hash is not null from club.settings),'names',coalesce((select jsonb_agg(jsonb_build_object('name',name,'claimed',pin_hash is not null,'rest',not active) order by not active,name) from club.members where not gone),'[]')) $$;
 
 create or replace function public.club_setup(code text, admin_key text) returns void language plpgsql security definer set search_path='' as $$ begin
   if length(coalesce(admin_key,''))<20 then raise exception 'BAD'; end if;
@@ -293,7 +296,7 @@ create or replace function public.club_rotate(old_key text, new_key text) return
 create or replace function public.club_login(who text, pin text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare m club.members; t text; begin
   if coalesce(pin,'') !~ '^\d{4,8}$' then return jsonb_build_object('err','PIN'); end if;
-  select * into m from club.members where name=who and active for update;
+  select * into m from club.members where name=who and not gone for update;
   if not found then return jsonb_build_object('err','NAME'); end if;
   if m.locked_until>now() then return jsonb_build_object('err','LOCK'); end if;
   if m.pin_hash is null then update club.members set pin_hash=extensions.crypt(pin,extensions.gen_salt('bf',8)),tries=0 where name=who;
@@ -332,7 +335,7 @@ create or replace function club.tactic_late(me text, m uuid) returns void langua
     select count(*) n,(array_agg(id order by published_at,title))[1] id,min(due_at) due into t from club.tactics where match=m and published_at is not null and not closed;
     if t.n>0 then perform club.tell(me,'tactic','전술 영상이 올라와 있어요','영상 '||t.n||'개 · '||club.when_ko(t.due)||'까지 봐주세요.','#play/'||t.id,m,t.id); perform club.kick(); end if; end if; end $$;
 create or replace function public.club_vote(token text, m uuid, choice text, reason text default '') returns void language plpgsql security definer set search_path='' as $$
-declare me text:=club.need_member(token); x club.matches; begin
+declare me text:=club.need_member(token); x club.matches; begin perform club.not_rest(me);
   select * into x from club.matches where id=m and not cancelled; if not found then raise exception 'NONE'; end if;
   if x.kickoff<=now() then raise exception 'CLOSED'; end if;
   if now()>x.deadline and exists(select 1 from club.votes v where v.match=m and v.member=me and v.choice<>club_vote.choice) then raise exception 'LATE'; end if;
@@ -481,7 +484,7 @@ declare i uuid:=nullif(d->>'id','')::uuid; o club.rules; begin perform club.need
   else select * into o from club.rules where id=i for update; if not found then raise exception 'NONE'; end if;
     if o.title<>d->>'title' or o.body<>coalesce(d->>'body','') then insert into club.rule_log(rule,act,title,body) values(i,'edit',o.title,o.body); end if;
     update club.rules set title=d->>'title',body=coalesce(d->>'body',''),ord=coalesce((d->>'ord')::numeric,ord),updated_at=case when o.title<>d->>'title' or o.body<>coalesce(d->>'body','') then now() else updated_at end where id=i; end if;
-  if tell then insert into club.notifs(member,kind,title,body,url) select name,'rule','회칙이 바뀌었어요',d->>'title','#rules' from club.members where active; perform club.kick(); end if; return i; end $$;
+  if tell then insert into club.notifs(member,kind,title,body,url) select name,'rule','회칙이 바뀌었어요',d->>'title','#rules' from club.members where not gone; perform club.kick(); end if; return i; end $$;
 create or replace function public.club_rule_del(admin text, r uuid) returns void language plpgsql security definer set search_path='' as $$ begin perform club.need_admin(admin);
   insert into club.rule_log(rule,act,title,body) select id,'del',title,body from club.rules where id=r; delete from club.rules where id=r; end $$;
 
@@ -506,8 +509,8 @@ create or replace function public.club_cfg(admin text, d jsonb) returns void lan
 -- 장부 명단에서 빠진 사람은 기록을 남기고 쉬게만 해요
 create or replace function public.club_members(admin text, d jsonb) returns void language plpgsql security definer set search_path='' as $$ begin perform club.need_key(admin);
   if jsonb_array_length(d)<1 then raise exception 'BAD'; end if;
-  insert into club.members(name,active) select x->>'name',coalesce((x->>'active')::boolean,true) from jsonb_array_elements(d) x on conflict(name) do update set active=excluded.active,appointed=members.appointed and excluded.active;
-  update club.members set active=false,appointed=false where name not in(select x->>'name' from jsonb_array_elements(d) x); end $$;
+  insert into club.members(name,active) select x->>'name',coalesce((x->>'active')::boolean,true) from jsonb_array_elements(d) x on conflict(name) do update set active=excluded.active,gone=false,appointed=members.appointed and excluded.active;
+  update club.members set active=false,gone=true,appointed=false where name not in(select x->>'name' from jsonb_array_elements(d) x); end $$;
 create or replace function public.club_profile(admin text, who text, d jsonb) returns void language plpgsql security definer set search_path='' as $$ begin perform club.need_admin(admin);
   if jsonb_typeof(d)<>'object' or length(d::text)>1000 then raise exception 'BAD'; end if;
   update club.members set profile=d where name=who; if not found then raise exception 'NONE'; end if; end $$;
@@ -545,14 +548,14 @@ declare i uuid:=nullif(d->>'id','')::uuid; k text:=d->>'kind'; tt text:=btrim(co
   insert into club.posts(kind,title,body,url,opts,multi,secret,auto,who,due_at,every,next_at,created_by) values(k,tt,left(coalesce(d->>'body',''),1000),u,o,coalesce((d->>'multi')::boolean,false),k='poll' and coalesce((d->>'secret')::boolean,false),case when k='task' and d->>'auto'='push' then 'push' else '' end,w,du,ev,club.post_next(ev,du,now()),club.who(token)) returning * into p;
   if p.auto='push' then insert into club.replies(post,member) select p.id,x from club.post_who(p) x where exists(select 1 from club.subs s where s.member=x); end if;
   insert into club.notifs(member,kind,title,body,url) select x,'post',case k when 'task' then '할 일: ' when 'poll' then '투표: ' else '' end||tt,
-    concat_ws(' · ',case when du is not null then club.when_ko(du)||'까지' end,case when k='note' then nullif(left(p.body,100),'') when k='poll' then '앱에서 골라주세요' else '했으면 했어요를 눌러주세요' end),'#post/'||p.id from club.post_left(p) x;
+    concat_ws(' · ',case when du is not null then club.when_ko(du)||'까지' end,case when k='note' then nullif(left(p.body,100),'') when k='poll' then '앱에서 골라주세요' else '했으면 했어요를 눌러주세요' end),'#post/'||p.id from (select club.post_left(p) union select name from club.members where k='note' and w is null and not active and not gone) z(x);
   perform club.kick(); return p.id; end $$;
 create or replace function club.post_full(i uuid) returns void language plpgsql security definer set search_path='' as $$ declare p club.posts; begin
   select * into p from club.posts where id=i and closed_at is null and not full_told and kind<>'note'; if found and not exists(select 1 from club.post_left(p)) then
     update club.posts set full_told=true where id=i; perform club.tell_officers('post',case p.kind when 'task' then '모두 했어요: ' else '모두 투표했어요: ' end||p.title,'','#post/'||i); perform club.kick(); end if; end $$;
 -- 했어요 / 고르기 / 읽었어요
 create or replace function public.club_post_do(token text, p uuid, pick int[] default '{}', undo boolean default false) returns void language plpgsql security definer set search_path='' as $$ declare me text:=club.need_member(token); x club.posts; pk int[]; begin
-  select * into x from club.posts where id=p and (who is null or who ? me); if not found then raise exception 'NONE'; end if;
+  select * into x from club.posts where id=p and (who is null or who ? me); if not found then raise exception 'NONE'; end if; if x.kind<>'note' then perform club.not_rest(me); end if;
   if x.closed_at is not null or (x.kind='poll' and x.due_at<=now()) then if x.kind='note' then return; end if; raise exception 'ENDED'; end if;
   if undo then if x.kind<>'note' then delete from club.replies where post=p and member=me; end if; return; end if;
   if x.kind='poll' then select array_agg(distinct q order by q) into pk from unnest(pick) q; if pk is null or pk[1]<0 or pk[array_length(pk,1)]>=jsonb_array_length(x.opts) or (not x.multi and array_length(pk,1)<>1) then raise exception 'PICK'; end if; end if;

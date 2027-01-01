@@ -10,8 +10,19 @@ select pg_temp.ok(pg_temp.err($$select club_members('nope','[{"name":"가"}]')$$
 select club_members('aaaaaaaaaaaaaaaaaaaaaaaa','[{"name":"가"},{"name":"나"},{"name":"다"},{"name":"라","active":false}]');
 create temp table tk as select n, club_login(n,'1234')->>'token' t from unnest(array['가','나','다']) n;
 select pg_temp.ok((select count(*)=3 and bool_and(t is not null) from tk),'처음 로그인하면 번호가 정해짐');
+-- 쉬는 선수: 들어와서 소식은 받고, 투표와 할 일은 안 함. 명단에서 빠진 사람은 못 들어옴
+create temp table rt as select club_login('라','1234')->>'token' t; select pg_temp.ok((select t is not null and club_state(t,'')->>'me'='라' from rt),'쉬는 선수도 들어옴');
+select pg_temp.ok((select x->'rest'='true' from jsonb_array_elements(club_names()->'names') x where x->>'name'='라'),'이름 목록에 쉬는 중으로 나옴');
+create temp table rm as select club_match_save('aaaaaaaaaaaaaaaaaaaaaaaa',jsonb_build_object('kickoff',now()+interval '9 days','deadline',now()+interval '6 days')) id;
+select pg_temp.ok(not exists(select 1 from club.notifs where member='라'),'시합 투표 알림은 안 감'); select pg_temp.ok(pg_temp.err($$select club_vote((select t from rt),(select id from rm),'yes')$$)='REST','쉬는 선수는 투표 안 함');
+create temp table rp as select club_post_save('aaaaaaaaaaaaaaaaaaaaaaaa','{"kind":"note","title":"공지"}') n,club_post_save('aaaaaaaaaaaaaaaaaaaaaaaa','{"kind":"task","title":"할 일"}') k;
+select pg_temp.ok((select count(*)=1 and bool_and(title='공지') from club.notifs where member='라'),'공지만 받음'); select pg_temp.ok((select count(*)=4 from club.notifs where title='공지'),'공지는 네 명 모두에게 한 번씩');
+select club_post_do((select t from rt),(select n from rp)); select pg_temp.ok(pg_temp.err($$select club_post_do((select t from rt),(select k from rp))$$)='REST','할 일은 안 시킴');
+select club_members('aaaaaaaaaaaaaaaaaaaaaaaa','[{"name":"가"},{"name":"나"},{"name":"다"}]'); select pg_temp.ok((select club.who(t) is null from rt) and club_login('라','1234')->>'err'='NAME' and not club_names()::text like '%라%','명단에서 빠지면 못 들어옴');
+select club_members('aaaaaaaaaaaaaaaaaaaaaaaa','[{"name":"가"},{"name":"나"},{"name":"다"},{"name":"라","active":false}]'); select pg_temp.ok((select club.who(t)='라' from rt),'명단에 다시 넣으면 다시 들어옴');
+delete from club.replies where true; delete from club.posts where true; delete from club.notifs where true; delete from club.matches where true; delete from club.sessions where member='라'; update club.members set pin_hash=null where name='라';
 select pg_temp.ok(club_login('가','9999')->>'err'='WRONG','틀린 번호 거절');
-select pg_temp.ok(club_login('라','1234')->>'err'='NAME','휴면 회원은 못 들어옴');
+select pg_temp.ok(club_login('마','1234')->>'err'='NAME','명단에 없는 이름은 못 들어옴');
 do $$ begin for i in 1..8 loop perform club_login('나','0000'); end loop; end $$;
 select pg_temp.ok(club_login('나','1234')->>'err'='LOCK','8번 틀리면 15분 잠김');
 select pg_temp.ok(pg_temp.err($$select club_state('x','y')$$)='LOGIN','로그인 없이는 못 봄');
