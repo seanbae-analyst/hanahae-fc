@@ -255,4 +255,25 @@ select club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('id',(selec
 select pg_temp.ok((select notice and fined and nudges='{}' from club.matches where id=(select id from n2)) and exists(select 1 from club.notifs where match=(select id from n2) and title='시합 일정이 바뀌었어요' and member='라'),'투표 시합을 공지로 바꿈');
 select club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('id',(select id from n2),'kickoff',now()+interval '6 days','deadline',now()+interval '3 days'));
 select pg_temp.ok((select not notice and not fined and array_length(nudges,1)=3 from club.matches where id=(select id from n2)) and exists(select 1 from club.notifs where match=(select id from n2) and title='시합 투표가 열렸어요'),'공지를 투표로 바꿈');
+
+-- 시합 전날 저녁 7시 자동 알림
+create function pg_temp.at(d int, t time) returns timestamptz language sql stable as $$ select (((now() at time zone 'Asia/Seoul')::date+d)+t) at time zone 'Asia/Seoul' $$;
+create function pg_temp.old() returns void language sql as $$ update club.notifs set created_at=created_at-interval '8 hours' where true $$;
+update club.matches set cancelled=true where not cancelled; delete from club.notifs where true;
+create temp table e1 as select club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('kickoff',pg_temp.at(1,'23:00'),'notice',true,'opponent','내일팀','memo','30분 전 집합')) id;
+select club_vote((select a from nt),(select id from e1),'no',''); select club_vote((select c from nt),(select id from e1),'yes','');
+select club.eve_tick(pg_temp.at(0,'19:05')); select pg_temp.ok((select count(*)=(select count(*) from club.members where not gone) from club.notifs where kind='sched'),'방금 공지받은 사람에게 또 보내지 않음');
+update club.matches set eve_for=null where id=(select id from e1); select pg_temp.old(); create temp table e0 as select max(id) m from club.notifs;
+select club.eve_tick(pg_temp.at(0,'18:55')); select club.eve_tick(pg_temp.at(0,'22:05')); select club.eve_tick(pg_temp.at(-1,'19:05')); select club.eve_tick(pg_temp.at(1,'19:05'));
+select pg_temp.ok((select max(id)=(select m from e0) from club.notifs),'전날 저녁이 아니면 안 보냄');
+select club.eve_tick(pg_temp.at(0,'19:05'));
+select pg_temp.ok((select array_agg(member order by member)=(select array_agg(s order by s) from club.squad((select id from e1)) s) and bool_and(title='내일 시합이 있어요' and body like '%vs 내일팀 · 30분 전 집합%') from club.notifs where id>(select m from e0)),'전날 저녁: 불참과 쉬는 선수만 빼고');
+select pg_temp.ok((select bool_and(member not in('가','라')) and bool_or(member='다' and body not like '%눌러 주세요%') and bool_or(member='나' and body like '%눌러 주세요.') from club.notifs where id>(select m from e0)),'답 안 한 사람에게만 답해 달라고 함');
+select pg_temp.old(); update e0 set m=(select max(id) from club.notifs) where true; select club.eve_tick(pg_temp.at(0,'19:10')); select pg_temp.ok((select max(id)=(select m from e0) from club.notifs),'전날 알림은 한 번만');
+update club.matches set kickoff=pg_temp.at(1,'22:00') where id=(select id from e1); select club.eve_tick(pg_temp.at(0,'19:15')); select pg_temp.ok((select count(*)>0 from club.notifs where id>(select m from e0)),'시합 시각이 바뀌면 다시 알림');
+update club.matches set cancelled=true where id=(select id from e1); update club.matches set eve_for=null where id=(select id from e1); select pg_temp.old(); update e0 set m=(select max(id) from club.notifs) where true; select club.eve_tick(pg_temp.at(0,'19:20')); select pg_temp.ok((select max(id)=(select m from e0) from club.notifs),'취소된 시합은 안 알림');
+create temp table e2 as select club_match_save('kkkkkkkkkkkkkkkkkkkkkkkk',jsonb_build_object('kickoff',pg_temp.at(3,'20:00'),'deadline',pg_temp.at(3,'12:00'),'opponent','투표팀')) id; select club_vote((select c from nt),(select id from e2),'yes','');
+update club.matches set kickoff=pg_temp.at(1,'20:00') where id=(select id from e2); select pg_temp.old(); update e0 set m=(select max(id) from club.notifs) where true; select club.eve_tick(pg_temp.at(0,'19:25'));
+select pg_temp.ok((select count(*)=1 and bool_and(member='다') from club.notifs where id>(select m from e0)),'투표 시합은 참석한 사람에게만');
+select pg_temp.ok(not has_function_privilege('anon','club.eve_tick(timestamptz)','execute'),'밖에서 부를 수 없음');
 rollback;

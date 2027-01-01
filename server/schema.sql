@@ -30,6 +30,7 @@ alter table club.matches add column if not exists lineup jsonb; -- {size,q:[{f,p
 alter table club.matches add column if not exists result_told boolean not null default false; -- 결과가 나왔다고 선수들에게 알렸는지
 alter table club.matches add column if not exists notice boolean not null default false; -- 일정만 공지한 시합: 투표 마감, 독려, 벌금이 없어요 (deadline=kickoff, fined=true)
 alter table club.matches add column if not exists told_at timestamptz; alter table club.matches add column if not exists told_n int not null default 0; -- 마지막 일정 공지를 보낸 때와 사람 수
+alter table club.matches add column if not exists eve_for timestamptz; -- 전날 저녁 알림을 보낸 시합 시각. 시합 시각이 바뀌면 다시 보내요
 alter table club.matches add column if not exists result jsonb; -- {us,them,goals:[{n,a}],mom,note}
 create table if not exists club.foes(name text primary key, en text not null default '', logo text, updated_at timestamptz not null default now()); alter table club.foes enable row level security; -- 상대 팀 로고와 영어 이름. 한 번 넣으면 다음 시합에도 써요
 create table if not exists club.votes(match uuid references club.matches on delete cascade, member text references club.members on delete cascade,
@@ -244,9 +245,15 @@ create or replace function club.match_say(x club.matches, to_ text, msg text) re
       case (x.kickoff at time zone 'Asia/Seoul')::date-(now() at time zone 'Asia/Seoul')::date when 0 then '오늘 시합이 있어요' when 1 then '내일 시합이 있어요' else '시합 일정을 알려드려요' end t,
       concat_ws(' · ',club.when_ko(x.kickoff),nullif(x.venue->>'name',''),case when x.opponent<>'' then 'vs '||x.opponent end,nullif(left(btrim(regexp_replace(coalesce(msg,''),'\s+',' ','g')),200),'')) b, case when m.active and v.member is null then ' · 올 수 있는지 눌러 주세요.' else '' end q
       from club.members m left join club.votes v on v.match=x.id and v.member=m.name
-      where not m.gone and case to_ when 'yes' then m.name in(select club.squad(x.id)) when 'wait' then m.active and v.member is null else true end) z
+      where not m.gone and case to_ when 'yes' then m.name in(select club.squad(x.id)) when 'wait' then m.active and v.member is null
+        when 'eve' then m.name in(select club.squad(x.id)) and not exists(select 1 from club.notifs k where k.member=m.name and k.match=x.id and k.kind in('sched','vote') and k.created_at>now()-interval '6 hours') else true end) z
     where not exists(select 1 from club.notifs k where k.member=z.name and k.match=x.id and k.kind='sched' and k.body in(z.b,z.b||' · 올 수 있는지 눌러 주세요.') and k.created_at>now()-interval '10 minutes');
   get diagnostics n=row_count; if n>0 then update club.matches set told_at=now(),told_n=n where id=x.id; end if; return n; end $$;
+-- 시합 전날 저녁 7시: 올 사람(공지 시합은 답 안 한 사람도)에게 한 번 더. 방금 소식을 받은 사람은 빼요
+create or replace function club.eve_tick(ts timestamptz) returns void language plpgsql security definer set search_path='' as $$ declare x club.matches; l timestamp:=ts at time zone 'Asia/Seoul'; begin
+  if extract(hour from l) not between least(19,(club.conf()->>'quietFrom')::int-1) and 21 or ts<>club.daytime(ts) then return; end if;
+  for x in select * from club.matches where not cancelled and eve_for is distinct from kickoff and (kickoff at time zone 'Asia/Seoul')::date=l::date+1 for update loop
+    perform club.match_say(x,'eve',x.memo); update club.matches set eve_for=kickoff where id=x.id; end loop; end $$;
 create or replace function club.tick() returns void language plpgsql security definer set search_path='' as $$
 declare x record; v record; n int; begin
   if not pg_try_advisory_xact_lock(720001) then return; end if;
@@ -293,7 +300,7 @@ declare x record; v record; n int; begin
     if v.count>0 and v.min<now()-interval '1 day' then for x in select name from club.members m where m.active and (m.officer or m.appointed) and not exists(select 1 from club.notifs where member=m.name and kind='claim' and created_at>now()-interval '1 day') loop
       perform club.tell(x.name,'claim','벌금 납부 확인이 밀려 있어요',v.count||'건을 통장에서 확인해 주세요.','#fines'); end loop; end if;
   end if;
-  perform club.post_tick(now()); perform club.dues_tick(now()); perform club.digest_tick(now()); update club.settings set tick_at=now() where id=1;
+  perform club.eve_tick(now()); perform club.post_tick(now()); perform club.dues_tick(now()); perform club.digest_tick(now()); update club.settings set tick_at=now() where id=1;
   perform club.kick();
 end $$;
 
