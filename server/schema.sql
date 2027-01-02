@@ -86,6 +86,9 @@ create table if not exists club.posts(
   closed_at timestamptz, created_by text, created_at timestamptz not null default now());
 create table if not exists club.replies(post uuid references club.posts on delete cascade, member text references club.members on delete cascade, pick int[] not null default '{}', by_admin boolean not null default false, at timestamptz not null default now(), primary key(post,member));
 alter table club.posts enable row level security; alter table club.replies enable row level security;
+-- 댓글: 시합이나 공지·투표·할 일에 달아요
+create table if not exists club.says(id bigint generated always as identity primary key, match uuid references club.matches on delete cascade, post uuid references club.posts on delete cascade, member text not null references club.members on delete cascade, body text not null check(char_length(body) between 1 and 300), at timestamptz not null default now(), check((match is null)<>(post is null)));
+create index if not exists says_match on club.says(match); create index if not exists says_post on club.says(post); alter table club.says enable row level security;
 
 -- ───────── 내부 도구 ─────────
 create or replace function club.conf() returns jsonb language sql stable as $$
@@ -349,6 +352,7 @@ declare me text:=club.who(token); ad boolean:=club.is_admin(admin); ky boolean:=
     'fines',(select coalesce(jsonb_agg(to_jsonb(f) order by f.created_at desc),'[]') from (select * from club.fines where ad or member=me order by created_at desc limit 300) f),
     'asks',(select coalesce(jsonb_agg(to_jsonb(q)-'reminded' order by q.created_at desc),'[]') from (select * from club.asks where status<>'cancel' and (ad or member=me) order by created_at desc limit 200) q),
     'posts',(select coalesce(jsonb_agg(club.post_view(x.p,me,ad) order by (x.p).created_at desc),'[]') from (select p from club.posts p where ad or p.who is null or p.who ? me order by p.created_at desc limit 60) x),
+    'says',(select coalesce(jsonb_agg(jsonb_build_object('id',y.id,'m',y.match,'p',y.post,'who',y.member,'text',y.body,'at',y.at) order by y.id),'[]') from (select c.* from club.says c left join club.posts p on p.id=c.post where ad or c.match is not null or p.who is null or p.who ? me order by c.id desc limit 600) y),
     'foes',(select coalesce(jsonb_object_agg(f.name,jsonb_build_object('en',f.en,'has',f.logo is not null)),'{}') from club.foes f),
     'dues',(select coalesce(jsonb_agg(to_jsonb(q) order by q.month,q.member),'[]') from (select * from club.dues where ky or member=me) q),
     'care',case when ad then (select jsonb_build_object('checked_at',s.checked_at,'checked_by',s.checked_by,'ledger_at',s.ledger_at,'tick_at',s.tick_at,'officers',(select coalesce(jsonb_agg(name order by name),'[]') from club.members where active and (officer or appointed)),
@@ -606,6 +610,24 @@ create or replace function club.post_full(i uuid) returns void language plpgsql 
   select * into p from club.posts where id=i and closed_at is null and not full_told and kind<>'note'; if found and not exists(select 1 from club.post_left(p)) then
     update club.posts set full_told=true where id=i; perform club.tell_officers('post',case p.kind when 'task' then '모두 했어요: ' else '모두 투표했어요: ' end||p.title,'','#post/'||i); perform club.kick(); end if; end $$;
 -- 했어요 / 고르기 / 읽었어요
+-- 참석·불참 한마디. 투표는 그대로 두고 말만 바꿔요 (보낸 사유도 그대로)
+create or replace function public.club_note(token text, m uuid, note text) returns void language plpgsql security definer set search_path='' as $$ declare me text:=club.need_member(token); begin
+  if not exists(select 1 from club.matches where id=m and not cancelled) then raise exception 'NONE'; end if; if exists(select 1 from club.matches where id=m and kickoff<=now()) then raise exception 'CLOSED'; end if;
+  update club.votes set reason=left(btrim(coalesce(note,'')),60) where match=m and member=me; if not found then raise exception 'NONE'; end if; end $$;
+-- 댓글 달기. 공지·투표에 달린 댓글만 임원에게 알려요. 안 읽은 댓글 알림이 있으면 한 시간 안에는 또 보내지 않아요
+create or replace function public.club_say(token text, body text, m uuid default null, p uuid default null) returns bigint language plpgsql security definer set search_path='' as $$ declare me text:=club.need_member(token); b text:=btrim(coalesce(body,'')); i bigint; o text; x club.posts; begin
+  if b='' or char_length(b)>300 or (m is null)=(p is null) then raise exception 'SAY'; end if;
+  if (select count(*) from club.says where member=me and at>now()-interval '1 minute')>=8 then raise exception 'SLOW'; end if;
+  if m is not null then if not exists(select 1 from club.matches where id=m) then raise exception 'NONE'; end if;
+  else select * into x from club.posts where id=p and (who is null or who ? me or exists(select 1 from club.members where name=me and (officer or appointed))); if not found then raise exception 'NONE'; end if; end if;
+  insert into club.says(match,post,member,body) values(m,p,me,b) returning id into i;
+  if p is not null then for o in select name from club.members where active and (officer or appointed) and name<>me loop
+    if not exists(select 1 from club.notifs where member=o and kind='say' and url='#post/'||p and read_at is null and created_at>now()-interval '1 hour') then perform club.tell(o,'say','댓글: '||x.title,me||': '||left(b,80),'#post/'||p); end if; end loop; perform club.kick(); end if;
+  return i; end $$;
+-- 내 댓글은 내가, 임원은 모두 지울 수 있어요
+create or replace function public.club_unsay(token text, admin text, c bigint) returns void language plpgsql security definer set search_path='' as $$ declare me text:=club.who(token); y club.says; begin
+  select * into y from club.says where id=c; if not found then return; end if; if y.member is distinct from me and not club.is_admin(admin) then raise exception 'ADMIN'; end if;
+  delete from club.says where id=c; if y.post is not null then delete from club.notifs where kind='say' and url='#post/'||y.post and body=y.member||': '||left(y.body,80); end if; end $$;
 create or replace function public.club_post_do(token text, p uuid, pick int[] default '{}', undo boolean default false) returns void language plpgsql security definer set search_path='' as $$ declare me text:=club.need_member(token); x club.posts; pk int[]; begin
   select * into x from club.posts where id=p and (who is null or who ? me); if not found then raise exception 'NONE'; end if; if x.kind<>'note' then perform club.not_rest(me); end if;
   if x.closed_at is not null or (x.kind='poll' and x.due_at<=now()) then if x.kind='note' then return; end if; raise exception 'ENDED'; end if;
