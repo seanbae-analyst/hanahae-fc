@@ -120,6 +120,7 @@ button.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var
 .strip{display:flex;gap:6px;overflow-x:auto;padding:2px} .strip button{flex:none;width:44px;height:44px;padding:0;border-radius:12px;display:grid;place-items:center;font-family:var(--mono)} .strip button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .seen{list-style:none;margin:0;padding:0;font-size:13px} .seen li{display:grid;gap:0;padding:8px 0;border-bottom:1px solid var(--line)} .seen em{font-style:normal;color:var(--accent);font-weight:600} .seen .no em{color:var(--warn)}
 .stickyb{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:6} .stickyb .primary{flex:1.6}
+.qn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 4px 10px;font-size:13.5px;color:var(--muted);line-height:1.45} .qn[hidden]{display:none} .qn button{flex:none;min-height:38px}
 body:has(#view>.stickyb:last-child) .wrap{padding-bottom:0!important} /* 끝까지 내려도 버튼 줄이 떠오르지 않게 */
 
 /* 회칙 */
