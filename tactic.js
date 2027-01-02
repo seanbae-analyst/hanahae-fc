@@ -134,6 +134,7 @@ const TACTIC=(()=>{
   function norm(S,t){ const W=[], h=S.home, put=(w,ids)=>ids.filter(i=>h[i]).map((i,k)=>{ W.push(k?"":w); return String.fromCharCode(0xE000+W.length-1)+h[i].n+"번"; }).join(" ")||w; let u=t;
     const N=h.map((x,i)=>({i,n:x.name})).filter(x=>x.n).sort((a,b)=>b.n.length-a.n.length), giv=n=>/^[가-힣]{3}$/.test(n)&&!/^(?:수미|공미|중미|센미|원톱|투톱)$/.test(n.slice(1))?n.slice(1):"", dup=g=>N.filter(x=>giv(x.n)===g).length>1;
     for(const {i,n} of N) u=u.split(n).join(put(n,[i])); for(const {i,n} of N){ const g=giv(n); if(g&&!dup(g)) u=u.replace(new RegExp("(?<![가-힣\uE000-\uF8FF])"+g+"(?=이가|이는|이를|이에게|이한테|이랑|이가|아|야|형|"+JO.slice(3),"g"),m=>put(m,[i])); }
+    const gs=h.map((x,i)=>x.g?i:-1).filter(i=>i>=0); if(gs.length) u=u.replace(new RegExp("(?<![가-힣\uE000-\uF8FF])용병(들)?"+JO,"g"),(m,d,i,a)=>/상대\s*(?:팀\s*)?$/.test(a.slice(0,i))||!d&&gs.length>1?m:put(m,gs)); // 용병이 한 명이면 "용병"만 적어도 그 선수
     const opp=(a,i)=>/상대\s*(?:팀\s*)?$/.test(a.slice(0,i)), sp=spots(S.form), at=k=>Array.isArray(sp[k])?sp[k]:[sp[k]]; for(const [rx,k] of WORDS) u=u.replace(rx,(m,i,a)=>opp(a,i)?m:put(m,at(k))); for(const [rx,w] of SAME) u=u.replace(rx,(m,i,a)=>{ if(opp(a,i)) return m; W.push(m); return String.fromCharCode(0xE000+W.length-1)+w; });
     return {u,back:x=>x.replace(/([\uE000-\uF8FF])(?:\d{1,2}번|풀백|센터백|골키퍼|윙어|미드필더)/g,(_,c)=>W[c.charCodeAt(0)-0xE000]).replace(MARK,"").replace(/\s{2,}/g," ")}; }
   const HOLD=/지\s*말|지\s*않|지키|유지|남기|남아|남는|머물|대기/, NEG=/지\s*말|지\s*않/, COVER=/커버|백업|받쳐|받치|메우|메워|메운|채우|채워|채운|채움/, LONG=/롱\s*킥|롱\s*볼|롱\s*패스|길게\s*(?:차|걷|때|보|넘|패스|연결)|걷어/, GIVE=/패스|보고\s*길게|연결|내주|내준|전달|넘겨|넘긴|찔러|준다|주고|주거나|(?:에게|한테)\s*(?:줘|주|줄|건네|밀어|띄워|차|보내)/, LOOSE=/줍|주워|따내|따낸|세컨\s*볼|세컨드\s*볼/, RUN=/오버래핑|오버랩|언더래핑|침투|올라|전진|들어가|파고|뛰어|달려/;
@@ -217,9 +218,11 @@ const TACTIC=(()=>{
   const PM=.045; // 선 안쪽 여백
   const at=(r,p)=>[r.x+r.w*(PM+(1-2*PM)*p[0]), r.y+r.h*(1-PM-(1-2*PM)*p[1])];
   const un=(r,px,py)=>[clamp(((px-r.x)/r.w-PM)/(1-2*PM),0,1),clamp((1-PM-(py-r.y)/r.h)/(1-2*PM),0,1)];
+  // 번호 없는 용병은 동그라미 안에 이름 두 글자(성은 빼고). 전체 이름은 아래 이름표에
+  const nick=n=>{ n=(n||"").trim(); if(/^[가-힣]{3,4}$/.test(n)) return n.slice(-2); if(/^[가-힣]/.test(n)) return n.slice(0,2); return n.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase(); };
   function token(c,x,y,R,o){ c.save(); c.shadowColor="rgba(0,0,0,.45)"; c.shadowBlur=R*.5; c.shadowOffsetY=R*.18; c.beginPath(); c.arc(x,y,R,0,7); c.fillStyle=o.fill; c.fill(); c.shadowColor="transparent"; c.lineWidth=R*.14; c.strokeStyle=o.ring; c.stroke();
     if(o.glow){ c.beginPath(); c.arc(x,y,R*1.42,0,7); c.lineWidth=R*.13; c.strokeStyle=`rgba(255,240,205,${o.glow})`; c.stroke(); }
-    c.fillStyle=o.ink; c.font=F(R*1.02,700); c.textAlign="center"; c.textBaseline="middle"; if(o.n!=null) c.fillText(o.n,x,y+R*.05);
+    c.fillStyle=o.ink; c.font=F(R*(/[가-힣]{2}/.test(o.n)?.82:1.02),700); c.textAlign="center"; c.textBaseline="middle"; if(o.n!=null) c.fillText(o.n,x,y+R*.05);
     c.restore(); if(o.name) tag(c,x,y,R,o.name); }
   function tag(c,x,y,R,name){ const o={name}; c.save(); c.textAlign="center"; c.textBaseline="middle"; { c.font=F(R*.86,700); const w=c.measureText(o.name).width+R*.7; c.fillStyle="rgba(7,11,30,.78)"; rr(c,x-w/2,y+R*1.2,w,R*1.22,R*.4); c.fill(); c.fillStyle=C.ivory; c.fillText(o.name,x,y+R*1.85); } c.restore(); }
   function ball(c,x,y,R){ c.save(); c.shadowColor="rgba(0,0,0,.5)"; c.shadowBlur=R; c.beginPath(); c.arc(x,y,R,0,7); c.fillStyle="#fff"; c.fill(); c.shadowColor="transparent"; c.lineWidth=R*.2; c.strokeStyle="#1a1a1a"; c.stroke(); c.beginPath(); for(let i=0;i<5;i++){ const a=-1.57+i*1.2566; c.lineTo(x+Math.cos(a)*R*.45,y+Math.sin(a)*R*.45); } c.closePath(); c.fillStyle="#1a1a1a"; c.fill(); c.restore(); }
@@ -230,7 +233,7 @@ const TACTIC=(()=>{
     if(i&&!opt.edit){ s.h.forEach((q,j)=>trail(c,at(r,p.h[j]),at(r,q),e,"rgba(242,208,142,.95)",R*.24)); trail(c,at(r,p.b),at(r,s.b),e,"rgba(255,255,255,.95)",R*.19,true); }
     if(i&&opt.edit){ s.h.forEach((q,j)=>trail(c,at(r,p.h[j]),at(r,q),1,"rgba(216,182,118,.4)",R*.14)); trail(c,at(r,p.b),at(r,s.b),1,"rgba(255,255,255,.5)",R*.12,true); }
     if(sc.opp) s.a.forEach((_,j)=>{ const [x,y]=P(p.a,s.a,j); token(c,x,y,R*.84,{fill:"#8E3E25",ring:"rgba(255,255,255,.65)",ink:"#fff",n:null}); });
-    s.h.forEach((_,j)=>{ const [x,y]=P(p.h,s.h,j), h=sc.home[j]||{}; token(c,x,y,R,{fill:j===0?"#2C4A8C":C.navy,ring:C.gold,ink:C.gold,n:h.n,glow:opt.sel===j?1:hi.has(j)?.55+.35*Math.sin((opt.t||0)*5):0}); });
+    s.h.forEach((_,j)=>{ const [x,y]=P(p.h,s.h,j), h=sc.home[j]||{}; token(c,x,y,R,{fill:j===0?"#2C4A8C":C.navy,ring:C.gold,ink:C.gold,n:h.g&&(h.n===""||h.n==null)?nick(h.name):h.n,glow:opt.sel===j?1:hi.has(j)?.55+.35*Math.sin((opt.t||0)*5):0}); });
     s.h.forEach((_,j)=>{ const h=sc.home[j]; if(h?.name) tag(c,...P(p.h,s.h,j),R,h.name); }); // 이름표는 선수들 위에 그려서 안 가려지게
     let [bx,by]=at(r,[lerp(p.b[0],s.b[0],e),lerp(p.b[1],s.b[1],e)]); for(const [A,B] of sc.opp?[[p.h,s.h],[p.a,s.a]]:[[p.h,s.h]]) for(let j=0;j<B.length;j++){ const [x,y]=P(A,B,j), d=Math.hypot(bx-x,by-y), m=R*1.35; if(d<m&&d>0){ bx=x+(bx-x)/d*m; by=y+(by-y)/d*m; } } ball(c,bx,by-(i?Math.sin(e*Math.PI)*r.h*.012:0),R*.5); }
 
