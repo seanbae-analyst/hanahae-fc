@@ -329,3 +329,11 @@ select pg_temp.ok(pg_temp.err($$select club_unsay((select n from y0),(select n f
 select club_unsay(g,g,(select id from club.says where body='주차 되나요?')) from y0; select pg_temp.ok((select count(*)=2 from club.says),'임원은 모두 지울 수 있음');
 do $$ begin for i in 1..6 loop perform club_say((select n from y0),'도배 '||i,(select m from y0)); end loop; end $$; select club_say(n,'또',m) from y0; select pg_temp.ok(pg_temp.err($$select club_say((select n from y0),'또',(select m from y0))$$)='SLOW','1분에 8개까지만');
 rollback;
+
+-- 바뀐 번호: 바뀌면 올라가고, 접속만 하거나 읽기만 하면 그대로
+create function pg_temp.ok(v boolean,m text) returns text language plpgsql as $$ begin if v is not true then raise exception 'FAIL %',m; end if; return 'ok  '||m; end $$;
+create temp table rv(k text, v bigint); create or replace function pg_temp.n() returns bigint language sql as $$ select n from club.rev $$;
+insert into club.members(name) values('번호하나'),('번호둘'); insert into rv select 'a',pg_temp.n(); update club.members set seen_at=now() where true; update club.settings set tick_at=now() where id=1; select pg_temp.ok(pg_temp.n()=(select v from rv where k='a'),'접속 시각과 점검 시각은 번호를 안 올림');
+update club.members set profile=profile||'{"zz":1}' where true; select pg_temp.ok(pg_temp.n()=(select v+1 from rv where k='a'),'여러 줄이 바뀌어도 번호는 한 번만 오름');
+insert into club.foes(name) values('번호시험'); select pg_temp.ok(pg_temp.n()=(select v+2 from rv where k='a'),'새로 넣으면 번호가 오름'); delete from club.foes where name='번호시험'; select pg_temp.ok(pg_temp.n()=(select v+3 from rv where k='a'),'지워도 번호가 오름');
+do $$ begin perform public.club_rev('x','y'); raise exception 'FAIL 번호 잠금'; exception when others then if sqlerrm<>'LOGIN' then raise; end if; end $$; select pg_temp.ok(true,'번호도 팀원만 물어볼 수 있음'); delete from club.members where name in('번호하나','번호둘');

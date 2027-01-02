@@ -338,11 +338,27 @@ declare m club.members; t text; begin
 create or replace function public.club_logout(token text, ep text default null) returns void language sql security definer set search_path='' as $$
   delete from club.subs where endpoint=ep and member=club.who(token); delete from club.sessions where token_hash=club.h(token) $$;
 
+-- 바뀐 번호: 무엇이든 바뀌면 하나 올라가요. 앱은 5초마다 이 번호만 묻고, 달라졌을 때만 전체를 새로 받아요
+create table if not exists club.rev(id int primary key default 1 check(id=1), n bigint not null default 1, tx bigint not null default 0); alter table club.rev enable row level security;
+insert into club.rev(id) values(1) on conflict do nothing;
+create or replace function club.bump() returns trigger language plpgsql security definer set search_path='' as $$ begin
+  update club.rev set n=n+1,tx=txid_current() where id=1 and tx<>txid_current(); return null; end $$; -- 저장이 끝나는 순간에 한 번만 (먼저 올리면 옛 내용을 받아 가요)
+do $$ declare t text; c text; begin
+  foreach t in array array['members','matches','votes','tactics','views','rules','fines','dues','asks','posts','replies','says','foes','settings','subs'] loop
+    c:=case t when 'members' then $q$(to_jsonb(old)-'{seen_at,tries,locked_until}'::text[]) is distinct from (to_jsonb(new)-'{seen_at,tries,locked_until}'::text[])$q$ when 'settings' then 'old.cfg is distinct from new.cfg'
+      when 'views' then 'old.done_at is distinct from new.done_at' when 'foes' then 'old.en is distinct from new.en or (old.logo is null)<>(new.logo is null)' when 'subs' then 'old.member is distinct from new.member' else 'old is distinct from new' end;
+    execute format('drop trigger if exists rev_row on club.%I',t); execute format('drop trigger if exists rev_upd on club.%I',t);
+    execute format('create constraint trigger rev_row after insert or delete on club.%I deferrable initially deferred for each row execute function club.bump()',t);
+    execute format('create constraint trigger rev_upd after update on club.%I deferrable initially deferred for each row when (%s) execute function club.bump()',t,c);
+  end loop; end $$;
+create or replace function club.stamp(me text) returns text language sql stable security definer set search_path='' as $$ select r.n||'.'||coalesce((select max(id)||'.'||count(*) filter(where read_at is null) from club.notifs where member=me),'') from club.rev r where r.id=1 $$;
+create or replace function public.club_rev(token text, admin text) returns jsonb language plpgsql stable security definer set search_path='' as $$ declare me text:=club.who(token); begin
+  if me is null and not club.is_admin(admin) then raise exception 'LOGIN'; end if; return to_jsonb(club.stamp(me)); end $$;
 create or replace function public.club_state(token text, admin text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare me text:=club.who(token); ad boolean:=club.is_admin(admin); ky boolean:=club.is_key(admin); begin
   if me is null and not ad then raise exception 'LOGIN'; end if;
   if me is not null then update club.members set seen_at=now(),officer=officer or ky where name=me; end if;
-  return jsonb_build_object('me',me,'admin',ad,'key',ky,'cfg',club.conf(),'vapid',(select vapid->>'pub' from club.settings),'subs',(select coalesce(jsonb_agg(right(s.endpoint,24)),'[]') from club.subs s where s.member=me),
+  return jsonb_build_object('rev',club.stamp(me),'me',me,'admin',ad,'key',ky,'cfg',club.conf(),'vapid',(select vapid->>'pub' from club.settings),'subs',(select coalesce(jsonb_agg(right(s.endpoint,24)),'[]') from club.subs s where s.member=me),
     'members',(select coalesce(jsonb_agg(jsonb_build_object('name',m.name,'active',m.active,'officer',m.appointed,'skip',m.skip,'profile',m.profile,'claimed',m.pin_hash is not null,'push',case when ad or m.name=me then exists(select 1 from club.subs s where s.member=m.name) end,'points',case when ad or m.name=me then club.points(m.name) end) order by m.name),'[]') from club.members m),
     'matches',(select coalesce(jsonb_agg(to_jsonb(x)-'img'-case when ad or x.lineup ? 'pub' then '' else 'lineup' end||jsonb_build_object('hasImg',x.img is not null,'votes',(select coalesce(jsonb_object_agg(v.member,jsonb_build_object('c',v.choice,'r',v.reason,'at',v.at,'late',v.late)),'{}') from club.votes v where v.match=x.id)) order by x.kickoff desc),'[]') from (select * from club.matches order by kickoff desc limit 200) x),
     'tactics',(select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'match',t.match,'title',t.title,'secs',t.secs,'published_at',t.published_at,'due_at',t.due_at,'closed',t.closed,'meta',t.meta,
