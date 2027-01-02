@@ -624,6 +624,10 @@ create or replace function public.club_say(token text, body text, m uuid default
   if p is not null then for o in select name from club.members where active and (officer or appointed) and name<>me loop
     if not exists(select 1 from club.notifs where member=o and kind='say' and url='#post/'||p and read_at is null and created_at>now()-interval '1 hour') then perform club.tell(o,'say','댓글: '||x.title,me||': '||left(b,80),'#post/'||p); end if; end loop; perform club.kick(); end if;
   return i; end $$;
+-- 보고 있는 시합이나 글의 댓글만. 화면을 보는 동안 자주 부르니 가볍게
+create or replace function public.club_says(token text, admin text, m uuid default null, p uuid default null) returns jsonb language plpgsql stable security definer set search_path='' as $$ declare me text:=club.who(token); ad boolean:=club.is_admin(admin); begin
+  if me is null and not ad then raise exception 'LOGIN'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'m',c.match,'p',c.post,'who',c.member,'text',c.body,'at',c.at) order by c.id),'[]') from club.says c left join club.posts x on x.id=c.post where (c.match=m or c.post=p) and (ad or c.match is not null or x.who is null or x.who ? me)); end $$;
 -- 내 댓글은 내가, 임원은 모두 지울 수 있어요
 create or replace function public.club_unsay(token text, admin text, c bigint) returns void language plpgsql security definer set search_path='' as $$ declare me text:=club.who(token); y club.says; begin
   select * into y from club.says where id=c; if not found then return; end if; if y.member is distinct from me and not club.is_admin(admin) then raise exception 'ADMIN'; end if;
