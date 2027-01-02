@@ -18,7 +18,8 @@ const NAV=[["home","홈","Home","home"],["vote","투표","Votes","vote"],["tacti
 function navbar(R){ let b=$("#navb"); if(!b){ b=document.createElement("nav"); b.id="navb"; b.dataset.live="1"; document.body.append(b); b.onclick=e=>{ const a=e.target.closest("a"), n=route().name; if(!a) return; e.preventDefault(); const k=a.dataset.nav; if(k===n) return window.scrollTo({top:0,behavior:"smooth"}); tapAt=null; n==="home"?go(k):rep("#"+k); }; }
   const on=viewOk()&&!sticky(R.name)&&R.name!=="home", my=me(), cur=secOf(R.name), hot={vote:S&&my&&!resting()&&upcoming().some(m=>!m.notice&&!m.votes[my]&&!skips(my,m.kickoff))||S&&myPosts().length,tactics:S&&my&&S.tactics.some(t=>t.published_at&&!t.closed&&plays(match(t.match))&&!t.views[my]?.done)};
   document.body.classList.toggle("hasnav",!!on); b.setAttribute("aria-label",T("메뉴","Menu")); b.innerHTML=NAV.map(([k,t,e,i])=>`<a href="#${k}" data-nav="${k}"${k===cur?' aria-current="page"':""}><span>${ic(i,23)}${hot[k]?"<i></i>":""}</span>${T(t,e)}</a>`).join(""); }
-const direction=(a,b)=>{ if(isNav(a)&&isNav(b)&&a!=="home"&&b!=="home") return NAV.findIndex(x=>x[0]===b)-NAV.findIndex(x=>x[0]===a); let n=a; while(n){ n=UP[n]; if(n===b) return -1; } return level(b)<level(a)?-1:1; };
+// 뒤로 온 화면은 보던 자리에서 다시 시작해요
+const direction=(a,b)=>{ if(history.state?.hh&&!newH) return -1; if(isNav(a)&&isNav(b)&&a!=="home"&&b!=="home") return NAV.findIndex(x=>x[0]===b)-NAV.findIndex(x=>x[0]===a); let n=a; while(n){ n=UP[n]; if(n===b) return -1; } return level(b)<level(a)?-1:1; };
 const sticky=n=>["newmatch","newpost","venue","board","play","result","finecfg","lineup"].includes(n);
 const go=h=>{ location.hash=h; };
 // 바로 앞 화면을 기억해 둬요. 뒤로 버튼은 온 길로 돌아가고, 적는 화면이나 알림으로 바로 열었을 때만 윗 화면으로 가요
